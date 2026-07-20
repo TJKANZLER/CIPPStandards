@@ -2,7 +2,7 @@
 
 ## 1. Prepare
 
-Before assignment, record the tenant's licences, accepted domains, current forwarding use, SMTP AUTH dependencies, app-consent process, shared/resource mailbox sign-in state, guest-sharing requirements, Intune enrolment model, and third-party storage integrations.
+Before assignment, record the tenant's licences, accepted domains, current forwarding use, SMTP AUTH dependencies, app-consent process, shared/resource mailbox sign-in state, guest-sharing requirements, Intune enrolment model, third-party storage integrations, and the Billing Administrator GDAP role needed for `DisableSelfServiceLicenses`.
 
 Deploy the Shoothill Conditional Access baseline separately. In particular, complete emergency-access testing, MFA registration, Conditional Access report-only analysis, and GDAP/CIPP service-provider exclusions before enforcing authentication changes.
 
@@ -42,7 +42,10 @@ Confirm Business Premium or equivalent licences first. Then specifically test:
 - quarantine release and false-positive escalation;
 - Intune enrolment MFA, the 20-device ceiling, and the 30-day compliance validity period;
 - guest expiry and verification-code reauthentication;
-- required third-party storage providers.
+- required third-party storage providers;
+- any user relying on QR Code Pin sign-in (frontline/shared-device scenarios) before `DisableQRCodePin` runs;
+- confirm the Billing Administrator GDAP role is present before `DisableSelfServiceLicenses` runs, and confirm no legitimate self-service license/trial workflow depends on the current behavior;
+- confirm `GuestInvite`'s `adminsGuestInvitersAndAllMembers` value doesn't block a guest-inviting workflow the tenant relies on today.
 
 Run remediation only after exceptions have an owner, reason, approval, and review date.
 
@@ -64,6 +67,13 @@ After burn-in, Shoothill may enable auto-remediation for a small allow-list of l
 The Enhanced template is evidence gathering, not a universal service baseline. Obtain explicit customer approval before changing any action from `Report` to `Remediate`. Coordinate unmanaged-device restrictions with Conditional Access so a customer is not unintentionally blocked on both the identity and SharePoint control planes.
 
 Safe Documents is deliberately isolated here because it is not included in Defender for Office 365 Plan 1 or Plan 2. Verify the tenant has a qualifying Microsoft 365 product before enabling that standard.
+
+Before converting any of the following to `Remediate`, complete the specific validation each one needs:
+
+- `intuneRestrictUserDeviceJoin` / `intuneRestrictUserDeviceRegistration` — confirm the tenant provisions every device through Autopilot or another admin-driven path; the default value blocks all user-initiated device join and registration.
+- `DisableEWS` — confirm no backup vendor, LOB integration, or Outlook build older than 16.0.19127 depends on Exchange Web Services.
+- `EXODirectSend` — test scan-to-email and multifunction-device mail flows the same way SMTP AUTH is tested before Business Premium rollout.
+- `DefenderCompliancePolicy` — validate Windows device sync with Defender before setting `windowsDeviceBlockedOnMissingPartnerData`; Microsoft forces this on automatically once `ConnectWindows` is enabled, so a device that hasn't synced yet can be blocked.
 
 ## 7. Rollback
 

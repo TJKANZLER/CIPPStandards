@@ -19,3 +19,5 @@
 - Custom password lists, allowed domains, IP ranges, app IDs, contacts, branding, and Autopilot profiles because those are tenant data.
 - Automatic stale-device deletion; the enhanced template disables after 90 days but sets deletion to `0`.
 - Conditional Access template references because CIPP community imports assign installation-local template identifiers.
+- `Disablex509Certificate` because it would disable certificate-based authentication tenant-wide, which the Shoothill Conditional Access baseline explicitly permits as an administrator phishing-resistant MFA method.
+- `DisableSecurityGroupUsers` because CIPP's own catalog documents that it also breaks Teams self-service creation for ordinary users; `DisableM365GroupUsers` was left out of scope for the same reason and can be reconsidered individually if a customer wants that trade-off.

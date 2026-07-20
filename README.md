@@ -8,10 +8,10 @@ The suite combines the strongest practical ideas from CIPP's current standards c
 
 | Template | Controls | Posture | Intended assignment |
 |---|---:|---|---|
-| `SHOOTHILL \| Core \| M365 Foundation` | 27 | Remediate when run | All supported managed tenants |
-| `SHOOTHILL \| Business Premium \| Security` | 18 | Remediate when run | Business Premium or equivalent |
-| `SHOOTHILL \| Enhanced \| Review Required` | 13 | Report only | Customer-approved enhanced tier |
-| `SHOOTHILL \| Drift \| Managed Tenant` | 38 | Report only; auto-remediation off | The single drift template for managed Business Premium tenants |
+| `SHOOTHILL \| Core \| M365 Foundation` | 30 | Remediate when run | All supported managed tenants |
+| `SHOOTHILL \| Business Premium \| Security` | 22 | Remediate when run | Business Premium or equivalent |
+| `SHOOTHILL \| Enhanced \| Review Required` | 18 | Report only | Customer-approved enhanced tier |
+| `SHOOTHILL \| Drift \| Managed Tenant` | 40 | Report only; auto-remediation off | The single drift template for managed Business Premium tenants |
 
 All four imports start unassigned with `Template Tenant` and `runManually: true`. Importing the files does not change a customer tenant.
 
@@ -23,6 +23,9 @@ All four imports start unassigned with `Template Tenant` and `runManually: true`
 - Drift begins in observation mode. `autoRemediate` is explicitly `false` for every drift control, preventing an unexpected tenant change during the burn-in period.
 - Safe Documents is not placed in the Business Premium template because Microsoft does not include it in Defender for Office 365 Plan 1 or Plan 2. It appears only in the enhanced review template.
 - Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository. CIPP assigns local template identifiers during community import, so this repository does not guess a non-portable `ConditionalAccessTemplate` RowKey.
+- `Disablex509Certificate` is intentionally never used: the Shoothill Conditional Access baseline explicitly allows certificate-based authentication as an accepted phishing-resistant MFA method for administrators, and disabling it tenant-wide here would silently break that.
+- `DisableSecurityGroupUsers` is intentionally never used: CIPP's own catalog documents that it also breaks Teams self-service creation for ordinary users, which is too disruptive for a standards suite that otherwise keeps everyday collaboration working.
+- Device-join and device-registration restrictions (`intuneRestrictUserDeviceJoin`, `intuneRestrictUserDeviceRegistration`), Exchange Web Services removal (`DisableEWS`), Direct Send lockdown (`EXODirectSend`), and the Defender for Endpoint compliance connector (`DefenderCompliancePolicy`) stay in the Enhanced Report-only tier rather than Business Premium: each has a documented way to break a normal workflow (self-service device provisioning, legacy backup/add-in tooling, scan-to-email, or Microsoft's forced device-block coupling) that needs per-tenant validation first.
 
 ## Import into CIPP
 

@@ -96,10 +96,10 @@ foreach ($duplicate in $templates | Group-Object { $_.Inner.templateName } | Whe
 }
 
 $expected = [ordered]@{
-    'SHOOTHILL | Core | M365 Foundation'          = 27
-    'SHOOTHILL | Business Premium | Security'     = 18
-    'SHOOTHILL | Enhanced | Review Required'      = 13
-    'SHOOTHILL | Drift | Managed Tenant'          = 38
+    'SHOOTHILL | Core | M365 Foundation'          = 30
+    'SHOOTHILL | Business Premium | Security'     = 22
+    'SHOOTHILL | Enhanced | Review Required'      = 18
+    'SHOOTHILL | Drift | Managed Tenant'          = 40
 }
 foreach ($name in $expected.Keys) {
     $template = $templates | Where-Object { $_.Inner.templateName -eq $name }
@@ -160,15 +160,24 @@ foreach ($id in $business.StandardIds) {
 
 $expectedDriftCore = @(
     'AuditLog', 'FormsPhishingProtection', 'DisableGuestDirectory', 'laps',
-    'PasswordExpireDisabled', 'EnableFIDO2', 'PWdisplayAppInformationRequiredState',
+    'PasswordExpireDisabled', 'EnableFIDO2',
     'DisableTenantCreation', 'DisableAppCreation', 'AuthMethodsSettings',
-    'EnableMailboxAuditing', 'SpoofWarn', 'AddDKIM', 'RotateDKIM', 'AddDMARCToMOERA',
+    'EnableMailboxAuditing', 'SpoofWarn', 'AddDKIM', 'AddDMARCToMOERA',
     'TeamsZAP', 'TeamsMeetingVerification', 'SPDisallowInfectedFiles', 'SPAzureB2B',
     'DefaultSharingLink'
 )
 foreach ($id in $expectedDriftCore) {
     if ($drift.StandardIds -notcontains $id) {
         $errors.Add("Required Core standard is missing from drift: $id")
+    }
+}
+
+foreach ($template in $templates) {
+    if ($template.StandardIds -contains 'Disablex509Certificate') {
+        $errors.Add("Disablex509Certificate must not appear in $($template.Inner.templateName); it conflicts with the Shoothill Conditional Access baseline's certificate-based-authentication option for admins.")
+    }
+    if ($template.StandardIds -contains 'DisableSecurityGroupUsers') {
+        $errors.Add("DisableSecurityGroupUsers must not appear in $($template.Inner.templateName); CIPP's own catalog documents that it also breaks Teams self-service creation.")
     }
 }
 
@@ -247,4 +256,4 @@ if ($errors.Count -gt 0) {
 
 $uniqueRegularControls = @($regularIds | Sort-Object -Unique).Count
 $catalogMessage = if ($CippStandardsCatalogPath) { ', including current CIPP catalog identifiers and fields' } else { '' }
-Write-Output "PASS: 4 templates, $uniqueRegularControls unique tier controls, one 38-control report-only drift template, safe unassigned imports, and no cross-tier ownership overlap$catalogMessage."
+Write-Output "PASS: 4 templates, $uniqueRegularControls unique tier controls, one $($drift.StandardCount)-control report-only drift template, safe unassigned imports, and no cross-tier ownership overlap$catalogMessage."

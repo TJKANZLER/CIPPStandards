@@ -194,6 +194,21 @@ $definitions = [ordered]@{
         personalWindowsBlocked        = $true
     }
     StaleEntraDevices                    = [ordered]@{ deviceAgeThreshold = 90; deviceDeleteThreshold = 0 }
+
+    SPDisableCustomScripts               = [ordered]@{}
+    DisableExchangeOnlinePowerShell      = [ordered]@{}
+    DisableUserSiteCreate                = [ordered]@{}
+
+    intuneDeviceRegLocalAdmins           = [ordered]@{ disableRegisteringUsers = $true; enableGlobalAdmins = $true }
+    DisableSelfServiceLicenses           = [ordered]@{ Exclusions = ''; DisableTrials = $true }
+    GuestInvite                          = [ordered]@{ allowInvitesFrom = 'adminsGuestInvitersAndAllMembers' }
+    DisableQRCodePin                     = [ordered]@{}
+
+    EXODirectSend                        = [ordered]@{ state = 'disabled' }
+    DefenderCompliancePolicy             = [ordered]@{ ConnectWindows = $true; windowsDeviceBlockedOnMissingPartnerData = $true }
+    DisableEWS                           = [ordered]@{}
+    intuneRestrictUserDeviceJoin         = [ordered]@{ disableUserDeviceJoin = $true }
+    intuneRestrictUserDeviceRegistration = [ordered]@{ disableUserDeviceRegistration = $true }
 }
 
 $coreNames = @(
@@ -204,7 +219,8 @@ $coreNames = @(
     'AddDKIM', 'RotateDKIM', 'AddDMARCToMOERA', 'DisableTNEF',
     'GlobalQuarantineNotifications', 'TeamsZAP', 'TeamsMeetingVerification',
     'TeamsGuestAccess', 'SPDisallowInfectedFiles', 'SPAzureB2B', 'DefaultSharingLink',
-    'DisableAdditionalStorageProviders'
+    'DisableAdditionalStorageProviders', 'SPDisableCustomScripts', 'DisableExchangeOnlinePowerShell',
+    'DisableUserSiteCreate'
 )
 
 $businessPremiumNames = @(
@@ -213,22 +229,28 @@ $businessPremiumNames = @(
     'SPExternalUserExpiration', 'SPEmailAttestation', 'intuneRequireMFA', 'intuneDeviceReg',
     'IntuneComplianceSettings', 'AntiPhishPolicy', 'SafeAttachmentPolicy', 'SafeLinksPolicy',
     'MalwareFilterPolicy', 'EmptyFilterIPAllowList',
-    'RestrictThirdPartyStorageServices'
+    'RestrictThirdPartyStorageServices', 'intuneDeviceRegLocalAdmins', 'DisableSelfServiceLicenses',
+    'GuestInvite', 'DisableQRCodePin'
 )
 
 $enhancedNames = @(
     'SmartLockout', 'ActivityBasedTimeout', 'DisableOutlookAddins', 'EnforcePrivateGroups',
     'DisableSMS', 'DisableVoice', 'DisableEmail', 'DisableReshare', 'sharingCapability',
-    'unmanagedSync', 'DefaultPlatformRestrictions', 'StaleEntraDevices', 'AtpPolicyForO365'
+    'unmanagedSync', 'DefaultPlatformRestrictions', 'StaleEntraDevices', 'AtpPolicyForO365',
+    'EXODirectSend', 'DefenderCompliancePolicy', 'DisableEWS', 'intuneRestrictUserDeviceJoin',
+    'intuneRestrictUserDeviceRegistration'
 )
 
-# Keep the single drift template below CIPP's 40-standard recommendation. It
-# tracks the 18 Business Premium controls plus the 20 highest-value core items.
+# Keep the single drift template at or below CIPP's 40-standard recommendation. It
+# tracks the 22 Business Premium controls plus the 18 highest-value core items.
+# RotateDKIM and PWdisplayAppInformationRequiredState are still enforced by the Core
+# template; they're the lowest drift-signal items and were dropped from drift tracking
+# to make room for the four new Business Premium controls without exceeding 40.
 $driftCoreNames = @(
     'AuditLog', 'FormsPhishingProtection', 'DisableGuestDirectory', 'laps',
-    'PasswordExpireDisabled', 'EnableFIDO2', 'PWdisplayAppInformationRequiredState',
+    'PasswordExpireDisabled', 'EnableFIDO2',
     'DisableTenantCreation', 'DisableAppCreation', 'AuthMethodsSettings',
-    'EnableMailboxAuditing', 'SpoofWarn', 'AddDKIM', 'RotateDKIM', 'AddDMARCToMOERA',
+    'EnableMailboxAuditing', 'SpoofWarn', 'AddDKIM', 'AddDMARCToMOERA',
     'TeamsZAP', 'TeamsMeetingVerification', 'SPDisallowInfectedFiles', 'SPAzureB2B',
     'DefaultSharingLink'
 )
@@ -251,7 +273,7 @@ Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000003' `
     -FileName 'Shoothill-Enhanced-Hardening-Review.json' `
     -TemplateName 'SHOOTHILL | Enhanced | Review Required' `
-    -Description '<p>Report-only candidates for customers with a corporate-device or enhanced-security profile. These settings can disrupt authentication, BYOD, public groups, external sharing, add-ins and long-running sessions. The Safe Documents setting also requires its own qualifying Microsoft 365 licence. Convert individual actions to Remediate only after customer approval and evidence of readiness.</p>' `
+    -Description '<p>Report-only candidates for customers with a corporate-device or enhanced-security profile. These settings can disrupt authentication, BYOD, public groups, external sharing, add-ins, long-running sessions, user-driven device join/registration, Exchange Web Services clients, and Direct Send mail flows. The Safe Documents setting also requires its own qualifying Microsoft 365 licence, and the Defender compliance connector requires validating device sync before any block behavior is trusted. Convert individual actions to Remediate only after customer approval and evidence of readiness.</p>' `
     -Standards (New-StandardsMap -Names $enhancedNames -Action Report)
 
 $driftNames = @($driftCoreNames + $businessPremiumNames)
