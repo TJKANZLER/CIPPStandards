@@ -1,0 +1,21 @@
+# Source mapping and rationale
+
+| Source | What was retained | What was changed for Shoothill |
+|---|---|---|
+| CIPP current standards catalog | Current standard identifiers, field names, option values, impact metadata, and native `StandardsTemplateV2` wrapper | Every generated field is validated against the catalog rather than relying on old exports |
+| CyberDrain CIPP recommended templates | Category split, practical low/medium/high-impact grouping, and broad MSP tenant hygiene | Reworked into Core, Business Premium, and Enhanced tiers; removed dated overlaps and customer-specific deployment items |
+| CIPP template-library guidance | Importable community-repository layout and portable template metadata | Stable Shoothill GUIDs, placeholder targeting, regeneration, and validation added |
+| Microsoft Business Premium guidance | Entra P1, Intune, Defender for Office 365 P1, Safe Links, Safe Attachments, and anti-phishing posture | Safe Documents excluded from Business Premium because it needs separate qualifying licensing |
+| Shoothill Conditional Access baseline | Separate ownership of identity enforcement, emergency access, GDAP exclusions, device compliance, and P2 controls | No guessed CIPP CA template RowKeys; standards and CA can evolve without importer collisions |
+
+## Deliberately excluded from automatic enforcement
+
+- Security Defaults and per-user MFA because Shoothill uses Conditional Access.
+- P2 user/sign-in risk standards because the Shoothill CA baseline owns those policies and Business Premium does not include Entra ID P2.
+- Automatic guest deletion because project retention and legal requirements vary by customer.
+- Tenant-wide guest disablement because Shoothill customers commonly use Teams and SharePoint B2B collaboration.
+- Anonymous-link and unmanaged-device blocking because customer collaboration and BYOD models differ.
+- Outbound spam alert recipients because no universal Shoothill notification mailbox was provided.
+- Custom password lists, allowed domains, IP ranges, app IDs, contacts, branding, and Autopilot profiles because those are tenant data.
+- Automatic stale-device deletion; the enhanced template disables after 90 days but sets deletion to `0`.
+- Conditional Access template references because CIPP community imports assign installation-local template identifiers.

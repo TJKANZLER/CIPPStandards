@@ -1,0 +1,76 @@
+# Shoothill deployment and drift runbook
+
+## 1. Prepare
+
+Before assignment, record the tenant's licences, accepted domains, current forwarding use, SMTP AUTH dependencies, app-consent process, shared/resource mailbox sign-in state, guest-sharing requirements, Intune enrolment model, and third-party storage integrations.
+
+Deploy the Shoothill Conditional Access baseline separately. In particular, complete emergency-access testing, MFA registration, Conditional Access report-only analysis, and GDAP/CIPP service-provider exclusions before enforcing authentication changes.
+
+## 2. Import safely
+
+Import all four templates from `TJKANZLER/CIPPStandards`. They arrive with the placeholder target `Template Tenant`, empty exclusions, and manual execution enabled. Import alone does not modify tenants.
+
+Create the Shoothill tenant groups in CIPP, then map:
+
+| CIPP tenant group | Templates |
+|---|---|
+| Core | Core foundation |
+| Business Premium | Core foundation + Business Premium security |
+| Enhanced Approved | Enhanced controls promoted individually after approval |
+| Standards Exceptions | Exclude from the affected template while an exception is active |
+
+Avoid assigning two versions of the same Shoothill template to one tenant. CIPP gives more specific tenant targeting precedence and uses the newer template when specificity is equal, which can hide accidental duplicates.
+
+## 3. Pilot Core
+
+1. Select one internal or low-complexity tenant.
+2. Run the Core template manually.
+3. Review the CIPP standards result and service health.
+4. Validate guest access, Forms, mail tips, external-mail marking, quarantine notifications, DKIM status, Teams meetings, and SharePoint sharing.
+5. Resolve expected exceptions in CIPP; do not edit generated JSON per tenant.
+6. Expand to the Core tenant group only after a clean pilot.
+
+## 4. Pilot Business Premium
+
+Confirm Business Premium or equivalent licences first. Then specifically test:
+
+- SMTP AUTH applications, scanners, and multifunction devices;
+- legitimate external forwarding and transport workflows;
+- user app-consent and admin-consent request handling;
+- shared and resource mailbox sign-in dependencies;
+- Safe Links and Safe Attachments behavior;
+- quarantine release and false-positive escalation;
+- Intune enrolment MFA, the 20-device ceiling, and the 30-day compliance validity period;
+- guest expiry and verification-code reauthentication;
+- required third-party storage providers.
+
+Run remediation only after exceptions have an owner, reason, approval, and review date.
+
+## 5. Enable drift
+
+CIPP supports one drift template per tenant. Assign `SHOOTHILL | Drift | Managed Tenant` after the Core and Business Premium desired state has been accepted.
+
+Keep all drift entries in `Report` with `autoRemediate: false` for an initial 30-day burn-in. Review deviations at least weekly and classify each as:
+
+- unauthorized drift — remediate and investigate;
+- approved exception — document owner and expiry;
+- template defect — correct centrally and regenerate;
+- licensing or unsupported workload — move the tenant to the correct tier.
+
+After burn-in, Shoothill may enable auto-remediation for a small allow-list of low-risk, well-tested controls. Do not automatically remediate authentication methods, app consent, forwarding, sharing, device enrolment, or Defender policy settings without a change-control decision.
+
+## 6. Enhanced hardening
+
+The Enhanced template is evidence gathering, not a universal service baseline. Obtain explicit customer approval before changing any action from `Report` to `Remediate`. Coordinate unmanaged-device restrictions with Conditional Access so a customer is not unintentionally blocked on both the identity and SharePoint control planes.
+
+Safe Documents is deliberately isolated here because it is not included in Defender for Office 365 Plan 1 or Plan 2. Verify the tenant has a qualifying Microsoft 365 product before enabling that standard.
+
+## 7. Rollback
+
+CIPP standards are desired-state enforcement, not transactional deployments. Before each rollout, export the affected workload configuration or record it in the change ticket. If a standard causes an incident:
+
+1. remove or exclude the tenant from the template;
+2. restore the prior workload value;
+3. confirm the standard no longer reapplies;
+4. document the exception and review date;
+5. update the central template only when the change is valid for the whole Shoothill tier.
