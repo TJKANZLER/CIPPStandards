@@ -8,12 +8,16 @@ The suite combines the strongest practical ideas from CIPP's current standards c
 
 | Template | Controls | Posture | Intended assignment |
 |---|---:|---|---|
-| `SHOOTHILL \| Core \| M365 Foundation` | 30 | Remediate when run | All supported managed tenants |
-| `SHOOTHILL \| Business Premium \| Security` | 22 | Remediate when run | Business Premium or equivalent |
-| `SHOOTHILL \| Enhanced \| Review Required` | 18 | Report only | Customer-approved enhanced tier |
+| `SHOOTHILL \| Core \| M365 Foundation` | 37 | Remediate when run | All supported managed tenants |
+| `SHOOTHILL \| Business Premium \| Security` | 24 | Remediate when run | Business Premium or equivalent |
+| `SHOOTHILL \| Report Only \| Core \| M365 Foundation` | 37 | Report only | Observation-only alternative to Core remediation |
+| `SHOOTHILL \| Report Only \| Business Premium \| Security` | 24 | Report only | Observation-only alternative to Business Premium remediation |
+| `SHOOTHILL \| Report Only \| Enhanced \| Review Required` | 20 | Report only | Report-only suite copy of Enhanced review |
+| `SHOOTHILL \| Report Only \| Drift \| Managed Tenant` | 40 | Report only; auto-remediation off | Report-only suite drift template |
+| `SHOOTHILL \| Enhanced \| Review Required` | 20 | Report only | Customer-approved enhanced tier |
 | `SHOOTHILL \| Drift \| Managed Tenant` | 40 | Report only; auto-remediation off | The single drift template for managed Business Premium tenants |
 
-All four imports start unassigned with `Template Tenant` and `runManually: true`. Importing the files does not change a customer tenant.
+All eight imports start unassigned with `Template Tenant` and `runManually: true`. Importing the files does not change a customer tenant. The four templates prefixed `SHOOTHILL | Report Only` form a complete parallel suite: they contain the same controls and desired values as the four originals, every action is `Report`, and drift auto-remediation is explicitly disabled.
 
 ## Shoothill design decisions
 
@@ -21,6 +25,9 @@ All four imports start unassigned with `Template Tenant` and `runManually: true`
 - Guest access remains available for normal Teams and SharePoint project collaboration, but directory visibility, sharing-link defaults, guest expiry, reauthentication, and infected-file handling are controlled.
 - Disruptive choices such as disabling SMS/voice/email authentication, blocking personal-device enrolment, restricting unmanaged sync, forcing private groups, and limiting external sharing remain report-only.
 - Drift begins in observation mode. `autoRemediate` is explicitly `false` for every drift control, preventing an unexpected tenant change during the burn-in period.
+- Authentication methods stay cleanly split: the Core tier checks Microsoft Authenticator, FIDO2, TAP, system-preferred MFA, and prompt hardening, while disruptive removal of SMS, voice, and email remains in Enhanced.
+- The anti-spam policy remains Enhanced Report-only because a named custom policy can overlap a tenant's existing Standard/Strict preset security policies.
+- Outbound spam limits are standardized, but the separate outbound-spam notification control remains excluded until Shoothill supplies a real monitored mailbox; the templates never embed a guessed address.
 - Safe Documents is not placed in the Business Premium template because Microsoft does not include it in Defender for Office 365 Plan 1 or Plan 2. It appears only in the enhanced review template.
 - Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository. CIPP assigns local template identifiers during community import, so this repository does not guess a non-portable `ConditionalAccessTemplate` RowKey.
 - `Disablex509Certificate` is intentionally never used: the Shoothill Conditional Access baseline explicitly allows certificate-based authentication as an accepted phishing-resistant MFA method for administrators, and disabling it tenant-wide here would silently break that.
@@ -31,13 +38,28 @@ All four imports start unassigned with `Template Tenant` and `runManually: true`
 
 1. Open **Tools → Community Repositories → Find a Repository**.
 2. Add `TJKANZLER/CIPPStandards`.
-3. Import the four JSON files under `StandardsTemplateV2`.
+3. Import the eight JSON files under `StandardsTemplateV2`.
 4. Open each imported template, select the intended tenant or Shoothill tenant group, and save it.
-5. Run the Core template against a pilot tenant first.
-6. Run the Business Premium template only after confirming licensing and the exceptions in [DEPLOYMENT.md](DEPLOYMENT.md).
-7. Assign exactly one drift template to a tenant. Leave drift auto-remediation off for at least the initial review period.
+5. Choose either the original suite or the four templates prefixed `SHOOTHILL | Report Only`; never assign both versions of the same tier to one tenant.
+6. Use the report-only Core template for the first observation pass, or pilot the remediation Core template if changes are intended.
+7. Use the report-only Business Premium template for observation, or run the remediation version only after confirming licensing and the exceptions in [DEPLOYMENT.md](DEPLOYMENT.md).
+8. Assign exactly one drift template to a tenant. Leave drift auto-remediation off for at least the initial review period.
 
 Do not assign all templates blindly. CIPP resolves overlapping standards by targeting specificity and template recency, so Shoothill should maintain one source-of-truth assignment per tier.
+
+## Recommended reporting model
+
+Use shared templates and tenant-specific results; do not fork the JSON files for individual tenants.
+
+1. Assign the report-only Core template to every supported managed tenant.
+2. Assign the report-only Business Premium template only where the required licences are present.
+3. Run Enhanced separately as a review queue, not as an assumed customer baseline.
+4. Assign exactly one Drift template per tenant.
+5. Review results per tenant and record each deviation as **remediate**, **accepted exception**, **not licensed/not applicable**, or **investigate**.
+6. Keep tenant-specific exclusions in CIPP, with an owner, reason, approval, and review date.
+7. Produce a tenant report containing the current state, desired state, variance, risk, agreed action, and exception expiry.
+
+This keeps one centrally maintained standard while still giving every customer an evidence-based, tenant-specific report.
 
 ## Recommended tenant groups
 

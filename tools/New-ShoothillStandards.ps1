@@ -98,6 +98,11 @@ $definitions = [ordered]@{
         ReportSuspiciousActivity = 'enabled'
         SystemCredential         = 'enabled'
     }
+    AuthMethodsPolicyMigration            = [ordered]@{}
+    AuthenticationMethods                 = [ordered]@{
+        MicrosoftAuthenticatorEnabled      = $true
+        MicrosoftAuthenticatorSoftwareOath = $true
+    }
     EnableMailboxAuditing                 = [ordered]@{}
     EnableMailTips                        = [ordered]@{ MailTipsLargeAudienceThreshold = 25 }
     SpoofWarn                             = [ordered]@{ state = 'enabled'; AllowListAdd = @() }
@@ -106,17 +111,28 @@ $definitions = [ordered]@{
     AddDMARCToMOERA                       = [ordered]@{ RecordValue = 'v=DMARC1; p=reject;' }
     DisableTNEF                           = [ordered]@{}
     GlobalQuarantineNotifications         = [ordered]@{ NotificationInterval = '1.00:00:00' }
+    UserSubmissions                       = [ordered]@{ state = 'enable'; email = '' }
+    LegacyEmailReportAddins               = [ordered]@{}
     TeamsZAP                              = [ordered]@{}
     TeamsMeetingVerification              = [ordered]@{ CaptchaVerificationForMeetingJoin = 'AnonymousUsersAndUntrustedOrganizations' }
     TeamsGuestAccess                      = [ordered]@{ AllowGuestUser = $true }
+    TeamsDisableResourceAccounts          = [ordered]@{}
     SPDisallowInfectedFiles               = [ordered]@{}
     SPAzureB2B                            = [ordered]@{}
     DefaultSharingLink                    = [ordered]@{ SharingLinkType = 'Direct' }
     DisableAdditionalStorageProviders     = [ordered]@{}
+    SPDisableStoreAccess                  = [ordered]@{}
+    SPOVersionControl                     = [ordered]@{ EnableAutoTrim = $true; ApplyToExistingSites = $false }
 
     DisableBasicAuthSMTP                  = [ordered]@{}
     OauthConsent                          = [ordered]@{ AllowedApps = '' }
     EXODisableAutoForwarding              = [ordered]@{}
+    EXOOutboundSpamLimits                 = [ordered]@{
+        RecipientLimitExternalPerHour = 400
+        RecipientLimitInternalPerHour = 800
+        RecipientLimitPerDay          = 800
+        ActionWhenThresholdReached    = 'BlockUser'
+    }
     SafeSendersDisable                    = [ordered]@{}
     DisableSharedMailbox                  = [ordered]@{}
     DisableResourceMailbox                = [ordered]@{}
@@ -126,6 +142,12 @@ $definitions = [ordered]@{
     intuneRequireMFA                      = [ordered]@{}
     intuneDeviceReg                       = [ordered]@{ max = 20 }
     IntuneComplianceSettings              = [ordered]@{ secureByDefault = 'true'; deviceComplianceCheckinThresholdDays = 30 }
+    EnableAppConsentRequests              = [ordered]@{
+        ReviewerRoles = @([ordered]@{
+            label = 'Cloud Application Administrator'
+            value = '158c047a-c907-4556-b7ef-446551a6b5f7'
+        })
+    }
     AntiPhishPolicy                       = [ordered]@{
         name                                = 'Shoothill Default Anti-Phishing Policy'
         PhishThresholdLevel                 = 2
@@ -163,6 +185,32 @@ $definitions = [ordered]@{
         EnableInternalSenderAdminNotifications = $false
         EnableExternalSenderAdminNotifications = $false
     }
+    SpamFilterPolicy                     = [ordered]@{
+        name                                  = 'Shoothill Default Anti-Spam Policy'
+        BulkThreshold                         = 6
+        SpamAction                            = 'MoveToJmf'
+        SpamQuarantineTag                     = 'AdminOnlyAccessPolicy'
+        HighConfidenceSpamAction              = 'Quarantine'
+        HighConfidenceSpamQuarantineTag       = 'AdminOnlyAccessPolicy'
+        BulkSpamAction                        = 'MoveToJmf'
+        BulkQuarantineTag                     = 'AdminOnlyAccessPolicy'
+        PhishSpamAction                       = 'Quarantine'
+        PhishQuarantineTag                    = 'AdminOnlyAccessPolicy'
+        HighConfidencePhishQuarantineTag      = 'AdminOnlyAccessPolicy'
+        IncreaseScoreWithImageLinks           = $false
+        IncreaseScoreWithBizOrInfoUrls        = $false
+        MarkAsSpamFramesInHtml                = $false
+        MarkAsSpamObjectTagsInHtml            = $false
+        MarkAsSpamEmbedTagsInHtml             = $false
+        MarkAsSpamFormTagsInHtml              = $false
+        MarkAsSpamWebBugsInHtml               = $false
+        MarkAsSpamSensitiveWordList           = $false
+        EnableLanguageBlockList               = $false
+        LanguageBlockList                     = @()
+        EnableRegionBlockList                 = $false
+        RegionBlockList                       = @()
+        AllowedSenderDomains                  = @()
+    }
     EmptyFilterIPAllowList                = [ordered]@{}
     RestrictThirdPartyStorageServices     = [ordered]@{}
 
@@ -194,6 +242,7 @@ $definitions = [ordered]@{
         personalWindowsBlocked        = $true
     }
     StaleEntraDevices                    = [ordered]@{ deviceAgeThreshold = 90; deviceDeleteThreshold = 0 }
+    OWAAttachmentRestrictions            = [ordered]@{ ConditionalAccessPolicy = 'ReadOnly' }
 
     SPDisableCustomScripts               = [ordered]@{}
     DisableExchangeOnlinePowerShell      = [ordered]@{}
@@ -215,16 +264,19 @@ $coreNames = @(
     'AuditLog', 'FormsPhishingProtection', 'AnonReportDisable', 'DisableGuestDirectory',
     'laps', 'PasswordExpireDisabled', 'EnableFIDO2', 'TAP',
     'PWdisplayAppInformationRequiredState', 'DisableTenantCreation', 'DisableAppCreation',
-    'AuthMethodsSettings', 'EnableMailboxAuditing', 'EnableMailTips', 'SpoofWarn',
+    'AuthMethodsSettings', 'AuthMethodsPolicyMigration', 'AuthenticationMethods',
+    'EnableMailboxAuditing', 'EnableMailTips', 'SpoofWarn',
     'AddDKIM', 'RotateDKIM', 'AddDMARCToMOERA', 'DisableTNEF',
-    'GlobalQuarantineNotifications', 'TeamsZAP', 'TeamsMeetingVerification',
-    'TeamsGuestAccess', 'SPDisallowInfectedFiles', 'SPAzureB2B', 'DefaultSharingLink',
-    'DisableAdditionalStorageProviders', 'SPDisableCustomScripts', 'DisableExchangeOnlinePowerShell',
-    'DisableUserSiteCreate'
+    'GlobalQuarantineNotifications', 'UserSubmissions', 'LegacyEmailReportAddins',
+    'TeamsZAP', 'TeamsMeetingVerification', 'TeamsGuestAccess', 'TeamsDisableResourceAccounts',
+    'SPDisallowInfectedFiles', 'SPAzureB2B', 'DefaultSharingLink',
+    'DisableAdditionalStorageProviders', 'SPDisableStoreAccess', 'SPOVersionControl',
+    'SPDisableCustomScripts', 'DisableExchangeOnlinePowerShell', 'DisableUserSiteCreate'
 )
 
 $businessPremiumNames = @(
-    'DisableBasicAuthSMTP', 'OauthConsent', 'EXODisableAutoForwarding', 'SafeSendersDisable',
+    'DisableBasicAuthSMTP', 'OauthConsent', 'EnableAppConsentRequests',
+    'EXODisableAutoForwarding', 'EXOOutboundSpamLimits', 'SafeSendersDisable',
     'DisableSharedMailbox', 'DisableResourceMailbox', 'DisableSharePointLegacyAuth',
     'SPExternalUserExpiration', 'SPEmailAttestation', 'intuneRequireMFA', 'intuneDeviceReg',
     'IntuneComplianceSettings', 'AntiPhishPolicy', 'SafeAttachmentPolicy', 'SafeLinksPolicy',
@@ -238,21 +290,19 @@ $enhancedNames = @(
     'DisableSMS', 'DisableVoice', 'DisableEmail', 'DisableReshare', 'sharingCapability',
     'unmanagedSync', 'DefaultPlatformRestrictions', 'StaleEntraDevices', 'AtpPolicyForO365',
     'EXODirectSend', 'DefenderCompliancePolicy', 'DisableEWS', 'intuneRestrictUserDeviceJoin',
-    'intuneRestrictUserDeviceRegistration'
+    'intuneRestrictUserDeviceRegistration', 'OWAAttachmentRestrictions', 'SpamFilterPolicy'
 )
 
 # Keep the single drift template at or below CIPP's 40-standard recommendation. It
-# tracks the 22 Business Premium controls plus the 18 highest-value core items.
-# RotateDKIM and PWdisplayAppInformationRequiredState are still enforced by the Core
-# template; they're the lowest drift-signal items and were dropped from drift tracking
-# to make room for the four new Business Premium controls without exceeding 40.
+# tracks the 24 Business Premium controls plus the 16 highest-value core items.
+# Lower-signal Core controls remain owned by the Core template and are intentionally
+# omitted here so every Business Premium security control fits without exceeding 40.
 $driftCoreNames = @(
     'AuditLog', 'FormsPhishingProtection', 'DisableGuestDirectory', 'laps',
     'PasswordExpireDisabled', 'EnableFIDO2',
     'DisableTenantCreation', 'DisableAppCreation', 'AuthMethodsSettings',
     'EnableMailboxAuditing', 'SpoofWarn', 'AddDKIM', 'AddDMARCToMOERA',
-    'TeamsZAP', 'TeamsMeetingVerification', 'SPDisallowInfectedFiles', 'SPAzureB2B',
-    'DefaultSharingLink'
+    'TeamsZAP', 'SPDisallowInfectedFiles', 'DefaultSharingLink'
 )
 
 Write-StandardsTemplate `
@@ -281,8 +331,37 @@ Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000004' `
     -FileName 'Shoothill-Managed-Tenant-Drift.json' `
     -TemplateName 'SHOOTHILL | Drift | Managed Tenant' `
-    -Description '<p>Single Shoothill drift baseline for managed Business Premium tenants. All 38 controls report deviations and auto-remediation is deliberately disabled for the initial burn-in. After operational acceptance, enable auto-remediation only for explicitly approved low-risk controls.</p>' `
+    -Description '<p>Single Shoothill drift baseline for managed Business Premium tenants. All 40 controls report deviations and auto-remediation is deliberately disabled for the initial burn-in. After operational acceptance, enable auto-remediation only for explicitly approved low-risk controls.</p>' `
     -Standards (New-StandardsMap -Names $driftNames -Action Report -Drift) `
     -Drift
 
-Write-Output "Generated 4 CIPP StandardsTemplateV2 templates in $templateRoot."
+Write-StandardsTemplate `
+    -Guid '5a007111-0000-4000-8000-000000000005' `
+    -FileName 'Shoothill-Core-Foundation-Report-Only.json' `
+    -TemplateName 'SHOOTHILL | Report Only | Core | M365 Foundation' `
+    -Description '<p>Report-only copy of the Shoothill managed-tenant foundation. It checks the same Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls as the remediation template but does not make configuration changes. Use this instead of the remediation copy when observation-only assessment is required.</p>' `
+    -Standards (New-StandardsMap -Names $coreNames -Action Report)
+
+Write-StandardsTemplate `
+    -Guid '5a007111-0000-4000-8000-000000000006' `
+    -FileName 'Shoothill-Business-Premium-Security-Report-Only.json' `
+    -TemplateName 'SHOOTHILL | Report Only | Business Premium | Security' `
+    -Description '<p>Report-only copy of the Shoothill Business Premium security layer. It checks the same Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls as the remediation template but does not make configuration changes. Use this instead of the remediation copy when observation-only assessment is required.</p>' `
+    -Standards (New-StandardsMap -Names $businessPremiumNames -Action Report)
+
+Write-StandardsTemplate `
+    -Guid '5a007111-0000-4000-8000-000000000007' `
+    -FileName 'Shoothill-Enhanced-Hardening-Review-Report-Only.json' `
+    -TemplateName 'SHOOTHILL | Report Only | Enhanced | Review Required' `
+    -Description '<p>Report-only suite copy of the Shoothill Enhanced review tier. It checks the same customer-approved enhanced-security candidates as the original Enhanced template without making configuration changes.</p>' `
+    -Standards (New-StandardsMap -Names $enhancedNames -Action Report)
+
+Write-StandardsTemplate `
+    -Guid '5a007111-0000-4000-8000-000000000008' `
+    -FileName 'Shoothill-Managed-Tenant-Drift-Report-Only.json' `
+    -TemplateName 'SHOOTHILL | Report Only | Drift | Managed Tenant' `
+    -Description '<p>Report-only suite copy of the 40-control Shoothill managed-tenant drift baseline. Every control reports deviations and auto-remediation is explicitly disabled. Use this as the report-only suite drift template and do not assign it alongside another drift template.</p>' `
+    -Standards (New-StandardsMap -Names $driftNames -Action Report -Drift) `
+    -Drift
+
+Write-Output "Generated 8 CIPP StandardsTemplateV2 templates in $templateRoot."

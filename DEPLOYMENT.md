@@ -4,18 +4,22 @@
 
 Before assignment, record the tenant's licences, accepted domains, current forwarding use, SMTP AUTH dependencies, app-consent process, shared/resource mailbox sign-in state, guest-sharing requirements, Intune enrolment model, third-party storage integrations, and the Billing Administrator GDAP role needed for `DisableSelfServiceLicenses`.
 
+Also identify the monitored security mailbox that should eventually receive outbound-spam alerts. `OutBoundSpamAlert` is intentionally not embedded until that address is provided; a placeholder or unmonitored address would create false assurance.
+
 Deploy the Shoothill Conditional Access baseline separately. In particular, complete emergency-access testing, MFA registration, Conditional Access report-only analysis, and GDAP/CIPP service-provider exclusions before enforcing authentication changes.
 
 ## 2. Import safely
 
-Import all four templates from `TJKANZLER/CIPPStandards`. They arrive with the placeholder target `Template Tenant`, empty exclusions, and manual execution enabled. Import alone does not modify tenants.
+Import all eight templates from `TJKANZLER/CIPPStandards`. They arrive with the placeholder target `Template Tenant`, empty exclusions, and manual execution enabled. Import alone does not modify tenants.
+
+The four templates prefixed `SHOOTHILL | Report Only` form a complete parallel suite. Assign only one version of each tier to a tenant. Use the report-only suite when CIPP must assess desired-state deviations without changing tenant configuration. Although the original Enhanced and Drift templates were already report-only, their prefixed copies keep the observation-only suite separately identifiable.
 
 Create the Shoothill tenant groups in CIPP, then map:
 
 | CIPP tenant group | Templates |
 |---|---|
-| Core | Core foundation |
-| Business Premium | Core foundation + Business Premium security |
+| Core | Core foundation remediation **or** Core foundation report-only |
+| Business Premium | Matching-posture Core + Business Premium templates |
 | Enhanced Approved | Enhanced controls promoted individually after approval |
 | Standards Exceptions | Exclude from the affected template while an exception is active |
 
@@ -26,7 +30,7 @@ Avoid assigning two versions of the same Shoothill template to one tenant. CIPP 
 1. Select one internal or low-complexity tenant.
 2. Run the Core template manually.
 3. Review the CIPP standards result and service health.
-4. Validate guest access, Forms, mail tips, external-mail marking, quarantine notifications, DKIM status, Teams meetings, and SharePoint sharing.
+4. Validate guest access, Forms, mail tips, external-mail marking, quarantine notifications, Outlook's built-in Report button, DKIM status, Teams meetings/resource accounts, and SharePoint sharing/version control.
 5. Resolve expected exceptions in CIPP; do not edit generated JSON per tenant.
 6. Expand to the Core tenant group only after a clean pilot.
 
@@ -36,6 +40,7 @@ Confirm Business Premium or equivalent licences first. Then specifically test:
 
 - SMTP AUTH applications, scanners, and multifunction devices;
 - legitimate external forwarding and transport workflows;
+- outbound-spam thresholds and the process for unblocking a legitimate sender;
 - user app-consent and admin-consent request handling;
 - shared and resource mailbox sign-in dependencies;
 - Safe Links and Safe Attachments behavior;
@@ -46,6 +51,8 @@ Confirm Business Premium or equivalent licences first. Then specifically test:
 - any user relying on QR Code Pin sign-in (frontline/shared-device scenarios) before `DisableQRCodePin` runs;
 - confirm the Billing Administrator GDAP role is present before `DisableSelfServiceLicenses` runs, and confirm no legitimate self-service license/trial workflow depends on the current behavior;
 - confirm `GuestInvite`'s `adminsGuestInvitersAndAllMembers` value doesn't block a guest-inviting workflow the tenant relies on today.
+
+The named anti-spam policy remains in Enhanced Report-only. Compare it with any Microsoft Standard/Strict preset security policies and existing custom policies before promotion; do not create two competing priority-zero policies.
 
 Run remediation only after exceptions have an owner, reason, approval, and review date.
 
@@ -84,3 +91,19 @@ CIPP standards are desired-state enforcement, not transactional deployments. Bef
 3. confirm the standard no longer reapplies;
 4. document the exception and review date;
 5. update the central template only when the change is valid for the whole Shoothill tier.
+
+## 8. Tenant-specific reporting
+
+Use the same centrally maintained templates for every tenant, but generate and review results tenant by tenant. A useful customer report should include:
+
+| Field | Purpose |
+|---|---|
+| Control and workload | Identifies the CIPP standard and affected Microsoft 365 service |
+| Current and desired state | Shows exactly what was observed and what the Shoothill baseline expects |
+| Result | Compliant, deviation, error, not licensed, or not applicable |
+| Risk and user impact | Explains why the control matters and what changing it could affect |
+| Agreed action | Remediate manually, schedule a change, accept an exception, or investigate |
+| Owner and due date | Makes the outcome operationally accountable |
+| Exception review date | Prevents permanent undocumented exceptions |
+
+Do not maintain tenant-specific copies of the repository JSON. Store targeting and exclusions in CIPP so central template updates remain consistent across customers.

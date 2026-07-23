@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 — 2026-07-23
+
+- Added a complete four-template report-only suite, copying Core, Business Premium, Enhanced, and Drift under separately identifiable names.
+- Expanded Core from 30 to 37 controls with authentication-method migration/Authenticator coverage, Outlook reporting cleanup, Teams resource-account sign-in blocking, SharePoint Store governance, and Microsoft-managed version trimming.
+- Expanded Business Premium from 22 to 24 controls with outbound-spam containment limits and a Cloud Application Administrator app-consent request workflow.
+- Expanded Enhanced Report-only from 18 to 20 controls with unmanaged-device OWA attachment restrictions and a review-only anti-spam policy comparison.
+- Deliberately kept `OutBoundSpamAlert` out until a real monitored Shoothill notification mailbox is supplied; no placeholder address is embedded.
+- Rebalanced Drift to retain all 24 Business Premium controls plus the 16 highest-value Core controls while remaining at CIPP's 40-control limit.
+- Added validation that each report-only copy has the same controls and settings as its original source and that every copied action remains `Report`.
+- Corrected the managed-tenant drift description to state its current 40-control count.
+- Added a tenant-specific reporting model that keeps shared templates central and stores customer targeting, exceptions, owners, and review dates in CIPP.
+
 ## 1.1.0 — 2026-07-20
 
 - Added three Core controls: `SPDisableCustomScripts`, `DisableExchangeOnlinePowerShell`, `DisableUserSiteCreate` (27 → 30).

@@ -15,8 +15,8 @@ if (-not (Test-Path -LiteralPath $templateRoot -PathType Container)) {
 }
 
 $files = @(Get-ChildItem -LiteralPath $templateRoot -Filter '*.json' -File)
-if ($files.Count -ne 4) {
-    $errors.Add("Expected 4 StandardsTemplateV2 JSON files but found $($files.Count).")
+if ($files.Count -ne 8) {
+    $errors.Add("Expected 8 StandardsTemplateV2 JSON files but found $($files.Count).")
 }
 
 foreach ($file in $files) {
@@ -96,10 +96,14 @@ foreach ($duplicate in $templates | Group-Object { $_.Inner.templateName } | Whe
 }
 
 $expected = [ordered]@{
-    'SHOOTHILL | Core | M365 Foundation'          = 30
-    'SHOOTHILL | Business Premium | Security'     = 22
-    'SHOOTHILL | Enhanced | Review Required'      = 18
-    'SHOOTHILL | Drift | Managed Tenant'          = 40
+    'SHOOTHILL | Core | M365 Foundation'                        = 37
+    'SHOOTHILL | Business Premium | Security'                   = 24
+    'SHOOTHILL | Enhanced | Review Required'                    = 20
+    'SHOOTHILL | Drift | Managed Tenant'                        = 40
+    'SHOOTHILL | Report Only | Core | M365 Foundation'          = 37
+    'SHOOTHILL | Report Only | Business Premium | Security'     = 24
+    'SHOOTHILL | Report Only | Enhanced | Review Required'      = 20
+    'SHOOTHILL | Report Only | Drift | Managed Tenant'          = 40
 }
 foreach ($name in $expected.Keys) {
     $template = $templates | Where-Object { $_.Inner.templateName -eq $name }
@@ -113,19 +117,23 @@ foreach ($name in $expected.Keys) {
 }
 
 $driftTemplates = @($templates | Where-Object { $_.Inner.type -eq 'drift' })
-if ($driftTemplates.Count -ne 1) {
-    $errors.Add("Expected exactly one drift template but found $($driftTemplates.Count).")
+if ($driftTemplates.Count -ne 2) {
+    $errors.Add("Expected two drift templates, one per suite, but found $($driftTemplates.Count).")
 }
 
 $regularTemplates = @($templates | Where-Object { $_.Inner.type -ne 'drift' })
-if ($regularTemplates.Count -ne 3) {
-    $errors.Add("Expected three regular standards templates but found $($regularTemplates.Count).")
+if ($regularTemplates.Count -ne 6) {
+    $errors.Add("Expected six regular standards templates but found $($regularTemplates.Count).")
 }
 
 $core = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Core | M365 Foundation' }
 $business = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Business Premium | Security' }
 $enhanced = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Enhanced | Review Required' }
 $drift = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Drift | Managed Tenant' }
+$reportCore = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Core | M365 Foundation' }
+$reportBusiness = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Business Premium | Security' }
+$reportEnhanced = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Enhanced | Review Required' }
+$reportDrift = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Drift | Managed Tenant' }
 
 foreach ($template in @($core, $business)) {
     foreach ($standard in $template.Inner.standards.PSObject.Properties) {
@@ -137,6 +145,45 @@ foreach ($template in @($core, $business)) {
 foreach ($standard in $enhanced.Inner.standards.PSObject.Properties) {
     if ($standard.Value.action[0].value -ne 'Report') {
         $errors.Add("Enhanced standard must remain Report-only: $($standard.Name)")
+    }
+}
+foreach ($template in @($reportCore, $reportBusiness, $reportEnhanced, $reportDrift)) {
+    foreach ($standard in $template.Inner.standards.PSObject.Properties) {
+        if ($standard.Value.action[0].value -ne 'Report') {
+            $errors.Add("Report-only template standard is not Report: $($template.Inner.templateName) / $($standard.Name)")
+        }
+    }
+}
+
+foreach ($pair in @(
+    @($core, $reportCore),
+    @($business, $reportBusiness),
+    @($enhanced, $reportEnhanced),
+    @($drift, $reportDrift)
+)) {
+    $sourceIds = @($pair[0].StandardIds | Sort-Object)
+    $reportIds = @($pair[1].StandardIds | Sort-Object)
+    if (Compare-Object -ReferenceObject $sourceIds -DifferenceObject $reportIds) {
+        $errors.Add("Report-only template does not match its remediation source: $($pair[0].Inner.templateName)")
+        continue
+    }
+
+    foreach ($standardId in $sourceIds) {
+        $sourceSettings = [ordered]@{}
+        $reportSettings = [ordered]@{}
+        foreach ($property in $pair[0].Inner.standards.$standardId.PSObject.Properties) {
+            if ($property.Name -ne 'action') {
+                $sourceSettings[$property.Name] = $property.Value
+            }
+        }
+        foreach ($property in $pair[1].Inner.standards.$standardId.PSObject.Properties) {
+            if ($property.Name -ne 'action') {
+                $reportSettings[$property.Name] = $property.Value
+            }
+        }
+        if (($sourceSettings | ConvertTo-Json -Depth 100 -Compress) -ne ($reportSettings | ConvertTo-Json -Depth 100 -Compress)) {
+            $errors.Add("Report-only settings do not match the remediation source: $($pair[0].Inner.templateName) / $standardId")
+        }
     }
 }
 
@@ -152,9 +199,11 @@ foreach ($duplicate in $regularIds | Group-Object | Where-Object Count -gt 1) {
     $errors.Add("A standard is owned by multiple regular Shoothill tiers: $($duplicate.Name)")
 }
 
-foreach ($id in $business.StandardIds) {
-    if ($drift.StandardIds -notcontains $id) {
-        $errors.Add("Business Premium standard is missing from drift: $id")
+foreach ($driftTemplate in @($drift, $reportDrift)) {
+    foreach ($id in $business.StandardIds) {
+        if ($driftTemplate.StandardIds -notcontains $id) {
+            $errors.Add("Business Premium standard is missing from $($driftTemplate.Inner.templateName): $id")
+        }
     }
 }
 
@@ -163,12 +212,13 @@ $expectedDriftCore = @(
     'PasswordExpireDisabled', 'EnableFIDO2',
     'DisableTenantCreation', 'DisableAppCreation', 'AuthMethodsSettings',
     'EnableMailboxAuditing', 'SpoofWarn', 'AddDKIM', 'AddDMARCToMOERA',
-    'TeamsZAP', 'TeamsMeetingVerification', 'SPDisallowInfectedFiles', 'SPAzureB2B',
-    'DefaultSharingLink'
+    'TeamsZAP', 'SPDisallowInfectedFiles', 'DefaultSharingLink'
 )
-foreach ($id in $expectedDriftCore) {
-    if ($drift.StandardIds -notcontains $id) {
-        $errors.Add("Required Core standard is missing from drift: $id")
+foreach ($driftTemplate in @($drift, $reportDrift)) {
+    foreach ($id in $expectedDriftCore) {
+        if ($driftTemplate.StandardIds -notcontains $id) {
+            $errors.Add("Required Core standard is missing from $($driftTemplate.Inner.templateName): $id")
+        }
     }
 }
 
@@ -179,6 +229,16 @@ foreach ($template in $templates) {
     if ($template.StandardIds -contains 'DisableSecurityGroupUsers') {
         $errors.Add("DisableSecurityGroupUsers must not appear in $($template.Inner.templateName); CIPP's own catalog documents that it also breaks Teams self-service creation.")
     }
+    if ($template.StandardIds -contains 'OutBoundSpamAlert') {
+        $errors.Add("OutBoundSpamAlert must not be added without a real monitored notification mailbox.")
+    }
+}
+
+$authMethods = $core.Inner.standards.AuthenticationMethods
+if ($authMethods.MicrosoftAuthenticatorEnabled -ne $true -or
+    $authMethods.MicrosoftAuthenticatorSoftwareOath -ne $true -or
+    @($authMethods.PSObject.Properties.Name | Where-Object { $_ -notin @('action', 'MicrosoftAuthenticatorEnabled', 'MicrosoftAuthenticatorSoftwareOath') }).Count -gt 0) {
+    $errors.Add('AuthenticationMethods must remain limited to the non-overlapping Microsoft Authenticator check.')
 }
 
 $allJson = @(Get-ChildItem -LiteralPath $RepositoryRoot -Filter '*.json' -File -Recurse)
@@ -256,4 +316,4 @@ if ($errors.Count -gt 0) {
 
 $uniqueRegularControls = @($regularIds | Sort-Object -Unique).Count
 $catalogMessage = if ($CippStandardsCatalogPath) { ', including current CIPP catalog identifiers and fields' } else { '' }
-Write-Output "PASS: 4 templates, $uniqueRegularControls unique tier controls, one $($drift.StandardCount)-control report-only drift template, safe unassigned imports, and no cross-tier ownership overlap$catalogMessage."
+Write-Output "PASS: 8 templates across two complete suites, $uniqueRegularControls unique tier controls, matching report-only copies of all four originals, two $($drift.StandardCount)-control report-only drift templates with auto-remediation disabled, safe unassigned imports, and no cross-tier ownership overlap$catalogMessage."

@@ -1,22 +1,22 @@
 # Standards matrix
 
-## Core foundation — 30 controls
+## Core foundation — 37 controls
 
 | Area | CIPP standards | Shoothill intent |
 |---|---|---|
 | Audit and reporting | `AuditLog`, `AnonReportDisable` | Preserve named, searchable audit evidence |
-| Identity foundation | `DisableGuestDirectory`, `laps`, `PasswordExpireDisabled`, `EnableFIDO2`, `TAP`, `PWdisplayAppInformationRequiredState`, `DisableTenantCreation`, `DisableAppCreation`, `AuthMethodsSettings` | Passwordless-ready identity hygiene and reduced tenant/app sprawl |
-| Exchange | `EnableMailboxAuditing`, `EnableMailTips`, `SpoofWarn`, `AddDKIM`, `RotateDKIM`, `AddDMARCToMOERA`, `DisableTNEF`, `GlobalQuarantineNotifications` | Auditable mailboxes, visible external mail, domain authentication, and usable quarantine notifications |
-| Microsoft 365 and Teams | `FormsPhishingProtection`, `TeamsZAP`, `TeamsMeetingVerification`, `TeamsGuestAccess` | Protect collaboration while retaining legitimate guest delivery |
-| SharePoint | `SPDisallowInfectedFiles`, `SPAzureB2B`, `DefaultSharingLink`, `DisableAdditionalStorageProviders`, `SPDisableCustomScripts`, `DisableUserSiteCreate` | Signed-in B2B sharing, direct links, malware controls, reduced data egress, and less ungoverned site/script sprawl |
+| Identity foundation | `DisableGuestDirectory`, `laps`, `PasswordExpireDisabled`, `EnableFIDO2`, `TAP`, `PWdisplayAppInformationRequiredState`, `DisableTenantCreation`, `DisableAppCreation`, `AuthMethodsSettings`, `AuthMethodsPolicyMigration`, `AuthenticationMethods` | Passwordless-ready identity hygiene, completed modern-method migration, explicit Microsoft Authenticator coverage, and reduced tenant/app sprawl |
+| Exchange | `EnableMailboxAuditing`, `EnableMailTips`, `SpoofWarn`, `AddDKIM`, `RotateDKIM`, `AddDMARCToMOERA`, `DisableTNEF`, `GlobalQuarantineNotifications`, `UserSubmissions`, `LegacyEmailReportAddins` | Auditable mailboxes, visible external mail, domain authentication, daily quarantine notices, and the supported Outlook reporting workflow |
+| Microsoft 365 and Teams | `FormsPhishingProtection`, `TeamsZAP`, `TeamsMeetingVerification`, `TeamsGuestAccess`, `TeamsDisableResourceAccounts` | Protect collaboration while retaining legitimate guest delivery and blocking interactive sign-in on Teams resource accounts |
+| SharePoint | `SPDisallowInfectedFiles`, `SPAzureB2B`, `DefaultSharingLink`, `DisableAdditionalStorageProviders`, `SPDisableStoreAccess`, `SPOVersionControl`, `SPDisableCustomScripts`, `DisableUserSiteCreate` | Signed-in B2B sharing, direct links, malware controls, governed apps/versioning, reduced data egress, and less ungoverned site/script sprawl |
 | Exchange access hygiene | `DisableExchangeOnlinePowerShell` | Removes EXO PowerShell access nobody but admins needs; admin roles are automatically excluded |
 
-## Business Premium security — 22 controls
+## Business Premium security — 24 controls
 
 | Area | CIPP standards | Shoothill intent |
 |---|---|---|
-| Identity and legacy access | `DisableBasicAuthSMTP`, `OauthConsent`, `DisableQRCodePin`, `GuestInvite`, `DisableSelfServiceLicenses` | Remove legacy SMTP authentication and weak MFA methods, require controlled app consent, narrow who can invite guests without closing off collaboration, and stop self-service license/trial sprawl |
-| Exchange account hygiene | `EXODisableAutoForwarding`, `SafeSendersDisable`, `DisableSharedMailbox`, `DisableResourceMailbox` | Reduce exfiltration and persistence paths; disable sign-in for non-user mailboxes |
+| Identity and legacy access | `DisableBasicAuthSMTP`, `OauthConsent`, `EnableAppConsentRequests`, `DisableQRCodePin`, `GuestInvite`, `DisableSelfServiceLicenses` | Remove legacy SMTP authentication and weak MFA methods, pair blocked user consent with a Cloud Application Administrator review workflow, narrow who can invite guests, and stop self-service licence/trial sprawl |
+| Exchange account hygiene | `EXODisableAutoForwarding`, `EXOOutboundSpamLimits`, `SafeSendersDisable`, `DisableSharedMailbox`, `DisableResourceMailbox` | Reduce exfiltration and persistence paths, contain compromised senders, and disable sign-in for non-user mailboxes |
 | SharePoint guest lifecycle | `DisableSharePointLegacyAuth`, `SPExternalUserExpiration`, `SPEmailAttestation` | Modern authentication and time-bound external access |
 | Intune | `intuneRequireMFA`, `intuneDeviceReg`, `IntuneComplianceSettings`, `intuneDeviceRegLocalAdmins` | MFA on registration, reasonable device count, fail-closed compliance evaluation, and no standing local-admin rights for users who join their own device |
 | Defender for Office 365 P1 | `AntiPhishPolicy`, `SafeAttachmentPolicy`, `SafeLinksPolicy` | Balanced anti-phishing, dynamic attachment delivery, and no Safe Links click-through |
@@ -25,7 +25,7 @@
 
 `DisableSelfServiceLicenses` requires the Billing Administrator GDAP role to function — confirm this before assigning the tier, the same way CA104's dependency on the sensitive-action authentication context is confirmed before enabling it.
 
-## Enhanced review — 18 controls
+## Enhanced review — 20 controls
 
 Every item remains `Report` only in the shipped template.
 
@@ -46,11 +46,13 @@ Every item remains `Report` only in the shipped template.
 | `DisableEWS` | CIPP's own catalog warns this can break Office web add-ins on older builds; legacy backup/LOB tools still use it |
 | `EXODirectSend` | A currently-exploited spoofing vector, but disabling it can break scan-to-email and multifunction-device mail flows — test alongside the SMTP AUTH dependencies already called out in DEPLOYMENT.md |
 | `DefenderCompliancePolicy` | Connecting Windows forces Microsoft's own "block if partner data unavailable" coupling on; too aggressive to enforce before device sync is validated per tenant |
+| `OWAAttachmentRestrictions` | Read-only web access on unmanaged devices must align with Conditional Access and customer BYOD requirements |
+| `SpamFilterPolicy` | A named priority-zero anti-spam policy can conflict with Microsoft Standard/Strict preset policies or existing custom policies |
 
 ## Drift — 40 controls
 
-The drift template contains all 22 Business Premium controls and the following 18 high-value Core controls:
+The drift template contains all 24 Business Premium controls and the following 16 high-value Core controls:
 
-`AuditLog`, `FormsPhishingProtection`, `DisableGuestDirectory`, `laps`, `PasswordExpireDisabled`, `EnableFIDO2`, `DisableTenantCreation`, `DisableAppCreation`, `AuthMethodsSettings`, `EnableMailboxAuditing`, `SpoofWarn`, `AddDKIM`, `AddDMARCToMOERA`, `TeamsZAP`, `TeamsMeetingVerification`, `SPDisallowInfectedFiles`, `SPAzureB2B`, and `DefaultSharingLink`.
+`AuditLog`, `FormsPhishingProtection`, `DisableGuestDirectory`, `laps`, `PasswordExpireDisabled`, `EnableFIDO2`, `DisableTenantCreation`, `DisableAppCreation`, `AuthMethodsSettings`, `EnableMailboxAuditing`, `SpoofWarn`, `AddDKIM`, `AddDMARCToMOERA`, `TeamsZAP`, `SPDisallowInfectedFiles`, and `DefaultSharingLink`.
 
-This keeps the single drift template at CIPP's 40-control recommendation exactly. `RotateDKIM` and `PWdisplayAppInformationRequiredState` were dropped from the drift subset (they're still enforced and reported by the Core standards template) to make room for the four new Business Premium controls without exceeding the limit — they were judged the lowest drift-signal items in the original 20: DKIM rotation is an automatic background process once `AddDKIM` is on, and app-info display during MFA prompts is cosmetic rather than security-critical. The remaining Core controls continue to be enforced and reported by the Core standards template but are omitted from drift to keep its signal focused.
+This keeps each drift template at CIPP's 40-control recommendation exactly. All Business Premium controls take priority in drift because that tier owns the highest-risk mail, app-consent, Defender, Intune, and external-collaboration settings. Lower-signal Core controls, including Teams meeting CAPTCHA and SharePoint B2B integration, remain checked by the full Core template but are omitted from drift to preserve the cap.
