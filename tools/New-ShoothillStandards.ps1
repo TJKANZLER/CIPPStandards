@@ -99,6 +99,15 @@ $definitions = [ordered]@{
         SystemCredential         = 'enabled'
     }
     AuthMethodsPolicyMigration            = [ordered]@{}
+    # AuthenticationMethods can configure ten auth methods (FIDO2, TAP, SMS, Voice,
+    # Email OTP, x509Certificate, QRCodePin, etc.), each with an <Method>Enabled flag.
+    # CIPP's remediation script (Invoke-CIPPStandardAuthenticationMethods.ps1) only
+    # touches a method when its Enabled key is present and non-null; an *absent* key
+    # is skipped, not treated as false. Do not add the other methods' Enabled flags
+    # here unless you intend Shoothill to actively manage them: setting e.g.
+    # FIDO2Enabled/TAPEnabled/x509CertificateEnabled to $false would disable them
+    # tenant-wide, which conflicts with the Shoothill Conditional Access baseline
+    # (see the Disablex509Certificate rationale in README.md).
     AuthenticationMethods                 = [ordered]@{
         MicrosoftAuthenticatorEnabled      = $true
         MicrosoftAuthenticatorSoftwareOath = $true
