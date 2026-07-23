@@ -7,6 +7,10 @@ $ErrorActionPreference = 'Stop'
 $templateRoot = Join-Path $RepositoryRoot 'StandardsTemplateV2'
 New-Item -ItemType Directory -Path $templateRoot -Force | Out-Null
 
+# Bump this to the release date whenever CHANGELOG.md gets a new entry that
+# touches template content; it becomes every template's updatedAt.
+$UpdatedAt = '2026-07-23T00:00:00.000Z'
+
 function New-StandardEntry {
     param(
         [Parameter(Mandatory)][ValidateSet('Report', 'Remediate')][string]$Action,
@@ -50,7 +54,8 @@ function Write-StandardsTemplate {
         [Parameter(Mandatory)][string]$TemplateName,
         [Parameter(Mandatory)][string]$Description,
         [Parameter(Mandatory)][System.Collections.IDictionary]$Standards,
-        [switch]$Drift
+        [switch]$Drift,
+        [string]$CreatedAt = '2026-07-20T00:00:00.000Z'
     )
 
     $inner = [ordered]@{
@@ -61,9 +66,9 @@ function Write-StandardsTemplate {
         standards       = $Standards
         runManually     = $true
         GUID            = $Guid
-        createdAt       = '2026-07-20T00:00:00.000Z'
+        createdAt       = $CreatedAt
         updatedBy       = 'Shoothill Standards'
-        updatedAt       = '2026-07-20T00:00:00.000Z'
+        updatedAt       = $script:UpdatedAt
     }
     if ($Drift) {
         $inner.type = 'drift'
@@ -349,21 +354,24 @@ Write-StandardsTemplate `
     -FileName 'Shoothill-Core-Foundation-Report-Only.json' `
     -TemplateName 'SHOOTHILL | Report Only | Core | M365 Foundation' `
     -Description '<p>Report-only copy of the Shoothill managed-tenant foundation. It checks the same Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls as the remediation template but does not make configuration changes. Use this instead of the remediation copy when observation-only assessment is required.</p>' `
-    -Standards (New-StandardsMap -Names $coreNames -Action Report)
+    -Standards (New-StandardsMap -Names $coreNames -Action Report) `
+    -CreatedAt $UpdatedAt
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000006' `
     -FileName 'Shoothill-Business-Premium-Security-Report-Only.json' `
     -TemplateName 'SHOOTHILL | Report Only | Business Premium | Security' `
     -Description '<p>Report-only copy of the Shoothill Business Premium security layer. It checks the same Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls as the remediation template but does not make configuration changes. Use this instead of the remediation copy when observation-only assessment is required.</p>' `
-    -Standards (New-StandardsMap -Names $businessPremiumNames -Action Report)
+    -Standards (New-StandardsMap -Names $businessPremiumNames -Action Report) `
+    -CreatedAt $UpdatedAt
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000007' `
     -FileName 'Shoothill-Enhanced-Hardening-Review-Report-Only.json' `
     -TemplateName 'SHOOTHILL | Report Only | Enhanced | Review Required' `
     -Description '<p>Report-only suite copy of the Shoothill Enhanced review tier. It checks the same customer-approved enhanced-security candidates as the original Enhanced template without making configuration changes.</p>' `
-    -Standards (New-StandardsMap -Names $enhancedNames -Action Report)
+    -Standards (New-StandardsMap -Names $enhancedNames -Action Report) `
+    -CreatedAt $UpdatedAt
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000008' `
@@ -371,6 +379,7 @@ Write-StandardsTemplate `
     -TemplateName 'SHOOTHILL | Report Only | Drift | Managed Tenant' `
     -Description '<p>Report-only suite copy of the 40-control Shoothill managed-tenant drift baseline. Every control reports deviations and auto-remediation is explicitly disabled. Use this as the report-only suite drift template and do not assign it alongside another drift template.</p>' `
     -Standards (New-StandardsMap -Names $driftNames -Action Report -Drift) `
-    -Drift
+    -Drift `
+    -CreatedAt $UpdatedAt
 
 Write-Output "Generated 8 CIPP StandardsTemplateV2 templates in $templateRoot."
