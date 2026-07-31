@@ -68,13 +68,14 @@ Use the Education security layer instead of Business Premium for mixed Office 36
 - guest expiry, verification-code reauthentication, and guest invitation workflows;
 - required third-party storage providers;
 - the Billing Administrator GDAP role required by `DisableSelfServiceLicenses`;
-- any QR Code Pin dependency before enforcement.
+- whether mailbox Safe Senders lists need separate review after exporting the existing junk-email configuration;
+- whether the customer wants QR Code authentication enabled for shared-device or classroom workflows.
 
-Do not add Defender for Office 365 or tenant-wide Intune controls unless every benefiting user has appropriate licensing. Resource-mailbox sign-in is excluded so Teams Rooms and other service accounts are not disabled.
+Do not add Defender for Office 365 or tenant-wide Intune controls unless every benefiting user has appropriate licensing. Resource-mailbox sign-in is excluded so Teams Rooms and other service accounts are not disabled. `SafeSendersDisable` is excluded because its report action does not inventory existing entries while remediation clears every mailbox list. `DisableQRCodePin` is excluded because Microsoft supports QR Code authentication for qualifying Education users and shared devices; apply either control separately only after customer approval and a documented rollback/export plan.
 
 ## 6. Enable drift
 
-CIPP supports one drift template per tenant. Assign `SHOOTHILL | Drift | Managed Tenant` after the Core and Business Premium desired state has been accepted.
+CIPP supports one drift template per tenant. The repository's current drift template is built from Core plus all Business Premium controls, so assign `SHOOTHILL | Drift | Managed Tenant` only after the Core and Business Premium desired state has been accepted. Do not assign either current drift template to an Education tenant. Use the report-only Education standards results for recurring review until a dedicated Education drift template is designed and validated.
 
 Keep all drift entries in `Report` with `autoRemediate: false` for an initial 30-day burn-in. Review deviations at least weekly and classify each as:
 

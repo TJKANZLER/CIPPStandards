@@ -104,8 +104,8 @@ $expected = [ordered]@{
     'SHOOTHILL | Report Only | Business Premium | Security'     = 24
     'SHOOTHILL | Report Only | Enhanced | Review Required'      = 20
     'SHOOTHILL | Report Only | Drift | Managed Tenant'          = 40
-    'SHOOTHILL | Education A1-A3 | Security'                     = 16
-    'SHOOTHILL | Report Only | Education A1-A3 | Security'       = 16
+    'SHOOTHILL | Education A1-A3 | Security'                     = 14
+    'SHOOTHILL | Report Only | Education A1-A3 | Security'       = 14
 }
 foreach ($name in $expected.Keys) {
     $template = $templates | Where-Object { $_.Inner.templateName -eq $name }
@@ -202,7 +202,8 @@ if ($enhanced.StandardIds -notcontains 'AtpPolicyForO365') {
 $educationExcluded = @(
     'DisableResourceMailbox',
     'intuneRequireMFA', 'intuneDeviceReg', 'IntuneComplianceSettings', 'intuneDeviceRegLocalAdmins',
-    'AntiPhishPolicy', 'SafeAttachmentPolicy', 'SafeLinksPolicy'
+    'AntiPhishPolicy', 'SafeAttachmentPolicy', 'SafeLinksPolicy',
+    'SafeSendersDisable', 'DisableQRCodePin'
 )
 foreach ($id in $education.StandardIds) {
     if ($business.StandardIds -notcontains $id) {
@@ -211,7 +212,7 @@ foreach ($id in $education.StandardIds) {
 }
 foreach ($id in $educationExcluded) {
     if ($education.StandardIds -contains $id) {
-        $errors.Add("Education A1-A3 must exclude licence-gated or resource-account control: $id")
+        $errors.Add("Education A1-A3 contains a deliberately excluded control: $id")
     }
 }
 
@@ -337,4 +338,4 @@ if ($errors.Count -gt 0) {
 
 $uniqueRegularControls = @($regularIds | Sort-Object -Unique).Count
 $catalogMessage = if ($CippStandardsCatalogPath) { ', including current CIPP catalog identifiers and fields' } else { '' }
-Write-Output "PASS: 10 templates, $uniqueRegularControls unique tier controls, matching report-only copies of five originals, a 16-control Education A1-A3 alternative, two $($drift.StandardCount)-control report-only drift templates with auto-remediation disabled, safe unassigned imports, and no cross-tier ownership overlap$catalogMessage."
+Write-Output "PASS: 10 templates, $uniqueRegularControls unique tier controls, matching report-only copies of five originals, a 14-control Education A1-A3 alternative, two $($drift.StandardCount)-control report-only drift templates with auto-remediation disabled, safe unassigned imports, and no cross-tier ownership overlap$catalogMessage."
