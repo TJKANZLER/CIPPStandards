@@ -11,6 +11,13 @@ New-Item -ItemType Directory -Path $templateRoot -Force | Out-Null
 # touches template content; it becomes every template's updatedAt.
 $UpdatedAt = '2026-07-31T00:00:00.000Z'
 
+# Fixed per-batch authoring dates. Unlike $UpdatedAt above, these must NOT move
+# on later releases: they record when each template group was actually first
+# generated. Reusing $UpdatedAt here would silently rewrite createdAt on every
+# unrelated future run.
+$ReportOnlySuiteCreatedAt = '2026-07-23T00:00:00.000Z'
+$EducationCreatedAt = '2026-07-31T00:00:00.000Z'
+
 function New-StandardEntry {
     param(
         [Parameter(Mandatory)][ValidateSet('Report', 'Remediate')][string]$Action,
@@ -370,7 +377,7 @@ Write-StandardsTemplate `
     -TemplateName 'SHOOTHILL | Report Only | Core | M365 Foundation' `
     -Description '<p>Report-only copy of the Shoothill managed-tenant foundation. It checks the same Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls as the remediation template but does not make configuration changes. Use this instead of the remediation copy when observation-only assessment is required.</p>' `
     -Standards (New-StandardsMap -Names $coreNames -Action Report) `
-    -CreatedAt $UpdatedAt
+    -CreatedAt $ReportOnlySuiteCreatedAt
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000006' `
@@ -378,7 +385,7 @@ Write-StandardsTemplate `
     -TemplateName 'SHOOTHILL | Report Only | Business Premium | Security' `
     -Description '<p>Report-only copy of the Shoothill Business Premium security layer. It checks the same Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls as the remediation template but does not make configuration changes. Use this instead of the remediation copy when observation-only assessment is required.</p>' `
     -Standards (New-StandardsMap -Names $businessPremiumNames -Action Report) `
-    -CreatedAt $UpdatedAt
+    -CreatedAt $ReportOnlySuiteCreatedAt
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000007' `
@@ -386,7 +393,7 @@ Write-StandardsTemplate `
     -TemplateName 'SHOOTHILL | Report Only | Enhanced | Review Required' `
     -Description '<p>Report-only suite copy of the Shoothill Enhanced review tier. It checks the same customer-approved enhanced-security candidates as the original Enhanced template without making configuration changes.</p>' `
     -Standards (New-StandardsMap -Names $enhancedNames -Action Report) `
-    -CreatedAt $UpdatedAt
+    -CreatedAt $ReportOnlySuiteCreatedAt
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000008' `
@@ -395,7 +402,7 @@ Write-StandardsTemplate `
     -Description '<p>Report-only suite copy of the 40-control Shoothill managed-tenant drift baseline. Every control reports deviations and auto-remediation is explicitly disabled. Use this as the report-only suite drift template and do not assign it alongside another drift template.</p>' `
     -Standards (New-StandardsMap -Names $driftNames -Action Report -Drift) `
     -Drift `
-    -CreatedAt $UpdatedAt
+    -CreatedAt $ReportOnlySuiteCreatedAt
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000009' `
@@ -403,7 +410,7 @@ Write-StandardsTemplate `
     -TemplateName 'SHOOTHILL | Education A1-A3 | Security' `
     -Description '<p>Shoothill security layer for mixed Office 365 A1 and Microsoft 365 A3 Education tenants. Includes Exchange Online Protection, legacy authentication, app consent, mail forwarding, guest lifecycle and external-collaboration controls without requiring Defender for Office 365 or tenant-wide Intune coverage. Validate SMTP dependencies, app-consent reviewers, mail flow, guest sharing and the Billing Administrator GDAP role before assignment. Resource-mailbox sign-in is excluded to protect Teams Rooms and other service accounts; Safe Senders clearing and QR Code authentication changes are excluded because they require customer-specific assessment.</p>' `
     -Standards (New-StandardsMap -Names $educationA1A3Names -Action Remediate) `
-    -CreatedAt $UpdatedAt
+    -CreatedAt $EducationCreatedAt
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000010' `
@@ -411,6 +418,6 @@ Write-StandardsTemplate `
     -TemplateName 'SHOOTHILL | Report Only | Education A1-A3 | Security' `
     -Description '<p>Report-only copy of the Shoothill Education A1-A3 security layer. It checks the same Exchange Online Protection, legacy authentication, app consent, mail forwarding, guest lifecycle and external-collaboration controls as the remediation template without making configuration changes. Defender for Office 365, tenant-wide Intune, resource-mailbox sign-in, Safe Senders clearing and QR Code authentication changes remain deliberately excluded.</p>' `
     -Standards (New-StandardsMap -Names $educationA1A3Names -Action Report) `
-    -CreatedAt $UpdatedAt
+    -CreatedAt $EducationCreatedAt
 
 Write-Output "Generated 10 CIPP StandardsTemplateV2 templates in $templateRoot."
