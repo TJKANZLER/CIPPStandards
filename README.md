@@ -10,18 +10,21 @@ The suite combines the strongest practical ideas from CIPP's current standards c
 |---|---:|---|---|
 | `SHOOTHILL \| Core \| M365 Foundation` | 37 | Remediate when run | All supported managed tenants |
 | `SHOOTHILL \| Business Premium \| Security` | 24 | Remediate when run | Business Premium or equivalent |
+| `SHOOTHILL \| Education A1-A3 \| Security` | 14 | Remediate when run | Mixed Office 365 A1 / Microsoft 365 A3 Education tenants |
 | `SHOOTHILL \| Report Only \| Core \| M365 Foundation` | 37 | Report only | Observation-only alternative to Core remediation |
 | `SHOOTHILL \| Report Only \| Business Premium \| Security` | 24 | Report only | Observation-only alternative to Business Premium remediation |
+| `SHOOTHILL \| Report Only \| Education A1-A3 \| Security` | 14 | Report only | Observation-only alternative to Education remediation |
 | `SHOOTHILL \| Report Only \| Enhanced \| Review Required` | 20 | Report only | Report-only suite copy of Enhanced review |
 | `SHOOTHILL \| Report Only \| Drift \| Managed Tenant` | 40 | Report only; auto-remediation off | Report-only suite drift template |
 | `SHOOTHILL \| Enhanced \| Review Required` | 20 | Report only | Customer-approved enhanced tier |
 | `SHOOTHILL \| Drift \| Managed Tenant` | 40 | Report only; auto-remediation off | The single drift template for managed Business Premium tenants |
 
-All eight imports start unassigned with `Template Tenant` and `runManually: true`. Importing the files does not change a customer tenant. The four templates prefixed `SHOOTHILL | Report Only` form a complete parallel suite: they contain the same controls and desired values as the four originals, every action is `Report`, and drift auto-remediation is explicitly disabled.
+All ten imports start unassigned with `Template Tenant` and `runManually: true`. Importing the files does not change a customer tenant. The five templates prefixed `SHOOTHILL | Report Only` mirror their five originals: they contain the same controls and desired values, every action is `Report`, and drift auto-remediation is explicitly disabled.
 
 ## Shoothill design decisions
 
 - Business Premium is the default security tier because it provides Entra ID P1, Intune, and Defender for Office 365 Plan 1 capabilities used by the templates.
+- Education A1-A3 is a mutually exclusive security-layer alternative for mixed Education tenants. It uses Exchange Online Protection and baseline tenant controls, and deliberately excludes Defender for Office 365, tenant-wide Intune enforcement, resource-mailbox sign-in changes, blind Safe Senders clearing, and QR Code authentication changes.
 - Guest access remains available for normal Teams and SharePoint project collaboration, but directory visibility, sharing-link defaults, guest expiry, reauthentication, and infected-file handling are controlled.
 - Disruptive choices such as disabling SMS/voice/email authentication, blocking personal-device enrolment, restricting unmanaged sync, forcing private groups, and limiting external sharing remain report-only.
 - Drift begins in observation mode. `autoRemediate` is explicitly `false` for every drift control, preventing an unexpected tenant change during the burn-in period.
@@ -38,12 +41,13 @@ All eight imports start unassigned with `Template Tenant` and `runManually: true
 
 1. Open **Tools → Community Repositories → Find a Repository**.
 2. Add `TJKANZLER/CIPPStandards`.
-3. Import the eight JSON files under `StandardsTemplateV2`.
+3. Import the ten JSON files under `StandardsTemplateV2`.
 4. Open each imported template, select the intended tenant or Shoothill tenant group, and save it.
-5. Choose either the original suite or the four templates prefixed `SHOOTHILL | Report Only`; never assign both versions of the same tier to one tenant.
+5. Choose either an original or its matching `SHOOTHILL | Report Only` copy; never assign both versions of the same tier to one tenant.
 6. Use the report-only Core template for the first observation pass, or pilot the remediation Core template if changes are intended.
 7. Use the report-only Business Premium template for observation, or run the remediation version only after confirming licensing and the exceptions in [DEPLOYMENT.md](DEPLOYMENT.md).
-8. Assign exactly one drift template to a tenant. Leave drift auto-remediation off for at least the initial review period.
+8. For mixed A1/A3 Education tenants, use the Education security layer instead of Business Premium; do not assign both security layers.
+9. For Business Premium tenants only, assign exactly one drift template and leave auto-remediation off for at least the initial review period. Do not assign the current Business Premium-based drift template to Education tenants.
 
 Do not assign all templates blindly. CIPP resolves overlapping standards by targeting specificity and template recency, so Shoothill should maintain one source-of-truth assignment per tier.
 
@@ -53,11 +57,12 @@ Use shared templates and tenant-specific results; do not fork the JSON files for
 
 1. Assign the report-only Core template to every supported managed tenant.
 2. Assign the report-only Business Premium template only where the required licences are present.
-3. Run Enhanced separately as a review queue, not as an assumed customer baseline.
-4. Assign exactly one Drift template per tenant.
-5. Review results per tenant and record each deviation as **remediate**, **accepted exception**, **not licensed/not applicable**, or **investigate**.
-6. Keep tenant-specific exclusions in CIPP, with an owner, reason, approval, and review date.
-7. Produce a tenant report containing the current state, desired state, variance, risk, agreed action, and exception expiry.
+3. Assign the report-only Education A1-A3 template instead of Business Premium for mixed Education licensing.
+4. Run Enhanced separately as a review queue, not as an assumed customer baseline.
+5. For Business Premium tenants, assign exactly one Drift template. For Education tenants, use the report-only Education standards results until a dedicated Education drift template exists; do not assign the current drift template.
+6. Review results per tenant and record each deviation as **remediate**, **accepted exception**, **not licensed/not applicable**, or **investigate**.
+7. Keep tenant-specific exclusions in CIPP, with an owner, reason, approval, and review date.
+8. Produce a tenant report containing the current state, desired state, variance, risk, agreed action, and exception expiry.
 
 This keeps one centrally maintained standard while still giving every customer an evidence-based, tenant-specific report.
 
@@ -65,6 +70,7 @@ This keeps one centrally maintained standard while still giving every customer a
 
 - `Shoothill - Managed - Core`
 - `Shoothill - Managed - Business Premium`
+- `Shoothill - Managed - Education A1-A3`
 - `Shoothill - Managed - Enhanced Approved`
 - `Shoothill - Managed - Standards Exceptions`
 
@@ -96,6 +102,9 @@ See [STANDARDS-MATRIX.md](STANDARDS-MATRIX.md) for coverage and [DEPLOYMENT.md](
 - [CyberDrain CIPP templates](https://github.com/CyberDrain/CIPP-Templates)
 - [CIPP API standards catalog](https://github.com/KelvinTegelaar/CIPP-API/blob/master/Config/standards.json)
 - [Microsoft 365 Business Premium security best practices](https://learn.microsoft.com/en-us/microsoft-365/admin/security-and-compliance/m365b-security-best-practices)
+- [Microsoft 365 Education service description](https://learn.microsoft.com/en-us/office365/servicedescriptions/office-365-platform-service-description/microsoft-365-education)
+- [Office 365 Education service description](https://learn.microsoft.com/en-us/office365/servicedescriptions/office-365-platform-service-description/office-365-education)
+- [QR Code authentication deployment guide for Education](https://learn.microsoft.com/en-us/microsoft-365/education/guide/1-reference/qr-code-authentication-deployment-guide-education)
 - [Microsoft Defender for Office 365 service description](https://learn.microsoft.com/en-us/office365/servicedescriptions/office-365-advanced-threat-protection-service-description)
 
 Review the suite quarterly and whenever CIPP changes its standards schema or Microsoft changes licensing, service behavior, or security guidance.
