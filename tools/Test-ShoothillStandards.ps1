@@ -15,8 +15,8 @@ if (-not (Test-Path -LiteralPath $templateRoot -PathType Container)) {
 }
 
 $files = @(Get-ChildItem -LiteralPath $templateRoot -Filter '*.json' -File)
-if ($files.Count -ne 8) {
-    $errors.Add("Expected 8 StandardsTemplateV2 JSON files but found $($files.Count).")
+if ($files.Count -ne 10) {
+    $errors.Add("Expected 10 StandardsTemplateV2 JSON files but found $($files.Count).")
 }
 
 foreach ($file in $files) {
@@ -104,6 +104,8 @@ $expected = [ordered]@{
     'SHOOTHILL | Report Only | Business Premium | Security'     = 24
     'SHOOTHILL | Report Only | Enhanced | Review Required'      = 20
     'SHOOTHILL | Report Only | Drift | Managed Tenant'          = 40
+    'SHOOTHILL | Education A1-A3 | Security'                     = 16
+    'SHOOTHILL | Report Only | Education A1-A3 | Security'       = 16
 }
 foreach ($name in $expected.Keys) {
     $template = $templates | Where-Object { $_.Inner.templateName -eq $name }
@@ -122,8 +124,8 @@ if ($driftTemplates.Count -ne 2) {
 }
 
 $regularTemplates = @($templates | Where-Object { $_.Inner.type -ne 'drift' })
-if ($regularTemplates.Count -ne 6) {
-    $errors.Add("Expected six regular standards templates but found $($regularTemplates.Count).")
+if ($regularTemplates.Count -ne 8) {
+    $errors.Add("Expected eight regular standards templates but found $($regularTemplates.Count).")
 }
 
 $core = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Core | M365 Foundation' }
@@ -134,8 +136,10 @@ $reportCore = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL |
 $reportBusiness = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Business Premium | Security' }
 $reportEnhanced = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Enhanced | Review Required' }
 $reportDrift = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Drift | Managed Tenant' }
+$education = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Education A1-A3 | Security' }
+$reportEducation = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Education A1-A3 | Security' }
 
-foreach ($template in @($core, $business)) {
+foreach ($template in @($core, $business, $education)) {
     foreach ($standard in $template.Inner.standards.PSObject.Properties) {
         if ($standard.Value.action[0].value -ne 'Remediate') {
             $errors.Add("Enforcement template standard is not Remediate: $($template.Inner.templateName) / $($standard.Name)")
@@ -147,7 +151,7 @@ foreach ($standard in $enhanced.Inner.standards.PSObject.Properties) {
         $errors.Add("Enhanced standard must remain Report-only: $($standard.Name)")
     }
 }
-foreach ($template in @($reportCore, $reportBusiness, $reportEnhanced, $reportDrift)) {
+foreach ($template in @($reportCore, $reportBusiness, $reportEnhanced, $reportDrift, $reportEducation)) {
     foreach ($standard in $template.Inner.standards.PSObject.Properties) {
         if ($standard.Value.action[0].value -ne 'Report') {
             $errors.Add("Report-only template standard is not Report: $($template.Inner.templateName) / $($standard.Name)")
@@ -159,7 +163,8 @@ foreach ($pair in @(
     @($core, $reportCore),
     @($business, $reportBusiness),
     @($enhanced, $reportEnhanced),
-    @($drift, $reportDrift)
+    @($drift, $reportDrift),
+    @($education, $reportEducation)
 )) {
     $sourceIds = @($pair[0].StandardIds | Sort-Object)
     $reportIds = @($pair[1].StandardIds | Sort-Object)
@@ -192,6 +197,22 @@ if ($business.StandardIds -contains 'AtpPolicyForO365') {
 }
 if ($enhanced.StandardIds -notcontains 'AtpPolicyForO365') {
     $errors.Add('Safe Documents should remain isolated in the Enhanced review template.')
+}
+
+$educationExcluded = @(
+    'DisableResourceMailbox',
+    'intuneRequireMFA', 'intuneDeviceReg', 'IntuneComplianceSettings', 'intuneDeviceRegLocalAdmins',
+    'AntiPhishPolicy', 'SafeAttachmentPolicy', 'SafeLinksPolicy'
+)
+foreach ($id in $education.StandardIds) {
+    if ($business.StandardIds -notcontains $id) {
+        $errors.Add("Education A1-A3 contains a control not owned by the Business Premium security layer: $id")
+    }
+}
+foreach ($id in $educationExcluded) {
+    if ($education.StandardIds -contains $id) {
+        $errors.Add("Education A1-A3 must exclude licence-gated or resource-account control: $id")
+    }
 }
 
 $regularIds = @($core.StandardIds + $business.StandardIds + $enhanced.StandardIds)
@@ -316,4 +337,4 @@ if ($errors.Count -gt 0) {
 
 $uniqueRegularControls = @($regularIds | Sort-Object -Unique).Count
 $catalogMessage = if ($CippStandardsCatalogPath) { ', including current CIPP catalog identifiers and fields' } else { '' }
-Write-Output "PASS: 8 templates across two complete suites, $uniqueRegularControls unique tier controls, matching report-only copies of all four originals, two $($drift.StandardCount)-control report-only drift templates with auto-remediation disabled, safe unassigned imports, and no cross-tier ownership overlap$catalogMessage."
+Write-Output "PASS: 10 templates, $uniqueRegularControls unique tier controls, matching report-only copies of five originals, a 16-control Education A1-A3 alternative, two $($drift.StandardCount)-control report-only drift templates with auto-remediation disabled, safe unassigned imports, and no cross-tier ownership overlap$catalogMessage."

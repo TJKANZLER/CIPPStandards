@@ -9,7 +9,7 @@ New-Item -ItemType Directory -Path $templateRoot -Force | Out-Null
 
 # Bump this to the release date whenever CHANGELOG.md gets a new entry that
 # touches template content; it becomes every template's updatedAt.
-$UpdatedAt = '2026-07-23T00:00:00.000Z'
+$UpdatedAt = '2026-07-31T00:00:00.000Z'
 
 function New-StandardEntry {
     param(
@@ -299,6 +299,20 @@ $businessPremiumNames = @(
     'GuestInvite', 'DisableQRCodePin'
 )
 
+# Education A1/A3 is a mutually exclusive alternative to the Business Premium
+# security layer. It retains controls supported by Exchange Online Protection and
+# baseline Entra/Microsoft 365 services while omitting Defender for Office 365,
+# tenant-wide Intune enforcement, and resource-mailbox sign-in changes.
+$educationA1A3Names = @(
+    'DisableBasicAuthSMTP', 'OauthConsent', 'EnableAppConsentRequests',
+    'EXODisableAutoForwarding', 'EXOOutboundSpamLimits', 'SafeSendersDisable',
+    'DisableSharedMailbox', 'DisableSharePointLegacyAuth',
+    'SPExternalUserExpiration', 'SPEmailAttestation',
+    'MalwareFilterPolicy', 'EmptyFilterIPAllowList',
+    'RestrictThirdPartyStorageServices', 'DisableSelfServiceLicenses',
+    'GuestInvite', 'DisableQRCodePin'
+)
+
 $enhancedNames = @(
     'SmartLockout', 'ActivityBasedTimeout', 'DisableOutlookAddins', 'EnforcePrivateGroups',
     'DisableSMS', 'DisableVoice', 'DisableEmail', 'DisableReshare', 'sharingCapability',
@@ -382,4 +396,20 @@ Write-StandardsTemplate `
     -Drift `
     -CreatedAt $UpdatedAt
 
-Write-Output "Generated 8 CIPP StandardsTemplateV2 templates in $templateRoot."
+Write-StandardsTemplate `
+    -Guid '5a007111-0000-4000-8000-000000000009' `
+    -FileName 'Shoothill-Education-A1-A3-Security.json' `
+    -TemplateName 'SHOOTHILL | Education A1-A3 | Security' `
+    -Description '<p>Shoothill security layer for mixed Office 365 A1 and Microsoft 365 A3 Education tenants. Includes Exchange Online Protection, legacy authentication, app consent, mail forwarding, guest lifecycle and external-collaboration controls without requiring Defender for Office 365 or tenant-wide Intune coverage. Validate SMTP dependencies, app-consent reviewers, mail flow, guest sharing and the Billing Administrator GDAP role before assignment. Resource-mailbox sign-in is deliberately excluded to protect Teams Rooms and other service accounts.</p>' `
+    -Standards (New-StandardsMap -Names $educationA1A3Names -Action Remediate) `
+    -CreatedAt $UpdatedAt
+
+Write-StandardsTemplate `
+    -Guid '5a007111-0000-4000-8000-000000000010' `
+    -FileName 'Shoothill-Education-A1-A3-Security-Report-Only.json' `
+    -TemplateName 'SHOOTHILL | Report Only | Education A1-A3 | Security' `
+    -Description '<p>Report-only copy of the Shoothill Education A1-A3 security layer. It checks the same Exchange Online Protection, legacy authentication, app consent, mail forwarding, guest lifecycle and external-collaboration controls as the remediation template without making configuration changes. Defender for Office 365, tenant-wide Intune and resource-mailbox sign-in controls remain deliberately excluded.</p>' `
+    -Standards (New-StandardsMap -Names $educationA1A3Names -Action Report) `
+    -CreatedAt $UpdatedAt
+
+Write-Output "Generated 10 CIPP StandardsTemplateV2 templates in $templateRoot."

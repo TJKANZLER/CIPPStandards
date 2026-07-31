@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-07-31
+
+- Added remediation and report-only `Education A1-A3 | Security` templates with 16 Exchange Online Protection, identity, mail-flow, guest-lifecycle, and external-collaboration controls.
+- Made the Education layer a documented alternative to Business Premium rather than an additional overlapping assignment.
+- Excluded Defender for Office 365, tenant-wide Intune, and resource-mailbox sign-in controls from the Education templates to respect mixed A1/A3 licensing and Teams Rooms dependencies.
+- Expanded generator and validator coverage from eight to ten templates, including exact report-only parity and Education-specific exclusion checks.
+- Updated the deployment runbook, standards matrix, source mapping, and tenant-group guidance for Education rollout.
+
 ## 1.2.0 — 2026-07-23
 
 - Added a complete four-template report-only suite, copying Core, Business Premium, Enhanced, and Drift under separately identifiable names.

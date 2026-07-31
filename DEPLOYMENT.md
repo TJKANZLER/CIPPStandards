@@ -10,9 +10,9 @@ Deploy the Shoothill Conditional Access baseline separately. In particular, comp
 
 ## 2. Import safely
 
-Import all eight templates from `TJKANZLER/CIPPStandards`. They arrive with the placeholder target `Template Tenant`, empty exclusions, and manual execution enabled. Import alone does not modify tenants.
+Import all ten templates from `TJKANZLER/CIPPStandards`. They arrive with the placeholder target `Template Tenant`, empty exclusions, and manual execution enabled. Import alone does not modify tenants.
 
-The four templates prefixed `SHOOTHILL | Report Only` form a complete parallel suite. Assign only one version of each tier to a tenant. Use the report-only suite when CIPP must assess desired-state deviations without changing tenant configuration. Although the original Enhanced and Drift templates were already report-only, their prefixed copies keep the observation-only suite separately identifiable.
+The five templates prefixed `SHOOTHILL | Report Only` mirror their five originals. Assign only one version of each tier to a tenant. Use a report-only template when CIPP must assess desired-state deviations without changing tenant configuration. Although the original Enhanced and Drift templates were already report-only, their prefixed copies keep the observation-only suite separately identifiable.
 
 Create the Shoothill tenant groups in CIPP, then map:
 
@@ -20,6 +20,7 @@ Create the Shoothill tenant groups in CIPP, then map:
 |---|---|
 | Core | Core foundation remediation **or** Core foundation report-only |
 | Business Premium | Matching-posture Core + Business Premium templates |
+| Education A1-A3 | Matching-posture Core + Education A1-A3 templates; do not also assign Business Premium |
 | Enhanced Approved | Enhanced controls promoted individually after approval |
 | Standards Exceptions | Exclude from the affected template while an exception is active |
 
@@ -56,7 +57,22 @@ The named anti-spam policy remains in Enhanced Report-only. Compare it with any 
 
 Run remediation only after exceptions have an owner, reason, approval, and review date.
 
-## 5. Enable drift
+## 5. Pilot Education A1-A3
+
+Use the Education security layer instead of Business Premium for mixed Office 365 A1 and Microsoft 365 A3 tenants. Start with the report-only copy and validate:
+
+- SMTP AUTH applications, scanners, and multifunction devices;
+- legitimate forwarding, outbound-spam thresholds, and sender-unblock procedures;
+- the Cloud Application Administrator consent-request review workflow;
+- shared-mailbox sign-in dependencies;
+- guest expiry, verification-code reauthentication, and guest invitation workflows;
+- required third-party storage providers;
+- the Billing Administrator GDAP role required by `DisableSelfServiceLicenses`;
+- any QR Code Pin dependency before enforcement.
+
+Do not add Defender for Office 365 or tenant-wide Intune controls unless every benefiting user has appropriate licensing. Resource-mailbox sign-in is excluded so Teams Rooms and other service accounts are not disabled.
+
+## 6. Enable drift
 
 CIPP supports one drift template per tenant. Assign `SHOOTHILL | Drift | Managed Tenant` after the Core and Business Premium desired state has been accepted.
 
@@ -69,7 +85,7 @@ Keep all drift entries in `Report` with `autoRemediate: false` for an initial 30
 
 After burn-in, Shoothill may enable auto-remediation for a small allow-list of low-risk, well-tested controls. Do not automatically remediate authentication methods, app consent, forwarding, sharing, device enrolment, or Defender policy settings without a change-control decision.
 
-## 6. Enhanced hardening
+## 7. Enhanced hardening
 
 The Enhanced template is evidence gathering, not a universal service baseline. Obtain explicit customer approval before changing any action from `Report` to `Remediate`. Coordinate unmanaged-device restrictions with Conditional Access so a customer is not unintentionally blocked on both the identity and SharePoint control planes.
 
@@ -82,7 +98,7 @@ Before converting any of the following to `Remediate`, complete the specific val
 - `EXODirectSend` — test scan-to-email and multifunction-device mail flows the same way SMTP AUTH is tested before Business Premium rollout.
 - `DefenderCompliancePolicy` — validate Windows device sync with Defender before setting `windowsDeviceBlockedOnMissingPartnerData`; Microsoft forces this on automatically once `ConnectWindows` is enabled, so a device that hasn't synced yet can be blocked.
 
-## 7. Rollback
+## 8. Rollback
 
 CIPP standards are desired-state enforcement, not transactional deployments. Before each rollout, export the affected workload configuration or record it in the change ticket. If a standard causes an incident:
 
@@ -92,7 +108,7 @@ CIPP standards are desired-state enforcement, not transactional deployments. Bef
 4. document the exception and review date;
 5. update the central template only when the change is valid for the whole Shoothill tier.
 
-## 8. Tenant-specific reporting
+## 9. Tenant-specific reporting
 
 Use the same centrally maintained templates for every tenant, but generate and review results tenant by tenant. A useful customer report should include:
 

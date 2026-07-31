@@ -6,6 +6,7 @@
 | CyberDrain CIPP recommended templates | Category split, practical low/medium/high-impact grouping, and broad MSP tenant hygiene | Reworked into Core, Business Premium, and Enhanced tiers; removed dated overlaps and customer-specific deployment items |
 | CIPP template-library guidance | Importable community-repository layout and portable template metadata | Stable Shoothill GUIDs, placeholder targeting, regeneration, and validation added |
 | Microsoft Business Premium guidance | Entra P1, Intune, Defender for Office 365 P1, Safe Links, Safe Attachments, and anti-phishing posture | Safe Documents excluded from Business Premium because it needs separate qualifying licensing |
+| Microsoft Education service descriptions | Office 365 A1, Microsoft 365 A3, Exchange Online Protection, Entra, Intune, and Defender entitlement boundaries | Added a mutually exclusive A1/A3 security layer that omits Defender, tenant-wide Intune, and resource-mailbox enforcement |
 | Shoothill Conditional Access baseline | Separate ownership of identity enforcement, emergency access, GDAP exclusions, device compliance, and P2 controls | No guessed CIPP CA template RowKeys; standards and CA can evolve without importer collisions |
 
 ## Deliberately excluded from automatic enforcement
@@ -19,5 +20,7 @@
 - Custom password lists, allowed domains, IP ranges, app IDs, contacts, branding, and Autopilot profiles because those are tenant data.
 - Automatic stale-device deletion; the enhanced template disables after 90 days but sets deletion to `0`.
 - Conditional Access template references because CIPP community imports assign installation-local template identifiers.
+- Defender for Office 365 and tenant-wide Intune controls from the Education A1-A3 tier because mixed A1/A3 assignment does not license every affected user for those benefits.
+- Resource-mailbox sign-in enforcement from the Education A1-A3 tier because Education tenants can contain licensed Teams Rooms and other interactive service accounts.
 - `Disablex509Certificate` because it would disable certificate-based authentication tenant-wide, which the Shoothill Conditional Access baseline explicitly permits as an administrator phishing-resistant MFA method.
 - `DisableSecurityGroupUsers` because CIPP's own catalog documents that it also breaks Teams self-service creation for ordinary users; `DisableM365GroupUsers` was left out of scope for the same reason and can be reconsidered individually if a customer wants that trade-off.

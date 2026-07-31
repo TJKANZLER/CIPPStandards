@@ -25,6 +25,20 @@
 
 `DisableSelfServiceLicenses` requires the Billing Administrator GDAP role to function — confirm this before assigning the tier, the same way CA104's dependency on the sensitive-action authentication context is confirmed before enabling it.
 
+## Education A1-A3 security — 16 controls
+
+This is a mutually exclusive alternative to the Business Premium security layer for tenants with mixed Office 365 A1 and Microsoft 365 A3 Education licensing.
+
+| Area | CIPP standards | Shoothill intent |
+|---|---|---|
+| Identity and legacy access | `DisableBasicAuthSMTP`, `OauthConsent`, `EnableAppConsentRequests`, `DisableQRCodePin`, `GuestInvite`, `DisableSelfServiceLicenses` | Remove legacy SMTP authentication, govern user consent through an administrator review workflow, narrow guest invitation, and stop self-service licence/trial sprawl |
+| Exchange account and transport hygiene | `EXODisableAutoForwarding`, `EXOOutboundSpamLimits`, `SafeSendersDisable`, `DisableSharedMailbox` | Reduce exfiltration and persistence paths, contain compromised senders, and disable interactive sign-in for shared mailboxes |
+| SharePoint guest lifecycle | `DisableSharePointLegacyAuth`, `SPExternalUserExpiration`, `SPEmailAttestation` | Require modern authentication and time-bound external access |
+| Exchange Online Protection | `MalwareFilterPolicy`, `EmptyFilterIPAllowList` | Use built-in anti-malware capabilities and prevent broad IP allow-list bypasses |
+| Microsoft 365 web storage | `RestrictThirdPartyStorageServices` | Reduce unmanaged storage integrations in Microsoft 365 web apps |
+
+The Education tier deliberately excludes `AntiPhishPolicy`, `SafeAttachmentPolicy`, and `SafeLinksPolicy` because the configured options require Defender for Office 365; all four Intune controls because A1 users do not have tenant-wide Intune coverage; and `DisableResourceMailbox` so Teams Rooms and other licensed resource accounts remain functional.
+
 ## Enhanced review — 20 controls
 
 Every item remains `Report` only in the shipped template.
