@@ -13,11 +13,9 @@ New-Item -ItemType Directory -Path $templateRoot -Force | Out-Null
 # touches template content; it becomes every template's updatedAt.
 $UpdatedAt = '2026-12-24T00:00:00.000Z'
 
-# Fixed per-batch authoring dates. Unlike $UpdatedAt above, these must NOT move
-# on later releases: they record when each template group was actually first
-# generated. Reusing $UpdatedAt here would silently rewrite createdAt on every
-# unrelated future run.
-$ReportOnlySuiteCreatedAt = '2026-07-23T00:00:00.000Z'
+# Fixed authoring date. Unlike $UpdatedAt above, this must NOT move on later
+# releases: it records when the Education template was first generated. Reusing
+# $UpdatedAt here would silently rewrite createdAt on every unrelated future run.
 $EducationCreatedAt = '2026-07-31T00:00:00.000Z'
 
 # CIPP stores a single-choice dropdown as { label, value } and most standards read
@@ -34,8 +32,7 @@ function New-Option {
 function New-StandardEntry {
     param(
         [Parameter(Mandatory)][ValidateSet('Report', 'Remediate')][string]$Action,
-        [Parameter(Mandatory)][System.Collections.IDictionary]$Settings,
-        [switch]$Drift
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Settings
     )
 
     $entry = [ordered]@{
@@ -44,17 +41,13 @@ function New-StandardEntry {
     foreach ($key in $Settings.Keys) {
         $entry[$key] = $Settings[$key]
     }
-    if ($Drift) {
-        $entry.autoRemediate = $false
-    }
     return $entry
 }
 
 function New-StandardsMap {
     param(
         [Parameter(Mandatory)][string[]]$Names,
-        [Parameter(Mandatory)][ValidateSet('Report', 'Remediate')][string]$Action,
-        [switch]$Drift
+        [Parameter(Mandatory)][ValidateSet('Report', 'Remediate')][string]$Action
     )
 
     $map = [ordered]@{}
@@ -65,7 +58,7 @@ function New-StandardsMap {
         # CIPP cannot remediate these standards at all, so Remediate could only ever report.
         # They are always emitted as Report, even in enforcement templates.
         $effectiveAction = if ($name -in $remediationUnavailable) { 'Report' } else { $Action }
-        $map[$name] = New-StandardEntry -Action $effectiveAction -Settings $definitions[$name] -Drift:$Drift
+        $map[$name] = New-StandardEntry -Action $effectiveAction -Settings $definitions[$name]
     }
     return $map
 }
@@ -77,7 +70,6 @@ function Write-StandardsTemplate {
         [Parameter(Mandatory)][string]$TemplateName,
         [Parameter(Mandatory)][string]$Description,
         [Parameter(Mandatory)][System.Collections.IDictionary]$Standards,
-        [switch]$Drift,
         [string]$CreatedAt = '2026-07-20T00:00:00.000Z'
     )
 
@@ -93,10 +85,6 @@ function Write-StandardsTemplate {
         updatedBy       = 'Shoothill Standards'
         updatedAt       = $script:UpdatedAt
     }
-    if ($Drift) {
-        $inner.type = 'drift'
-    }
-
     $outer = [ordered]@{
         PartitionKey = 'StandardsTemplateV2'
         RowKey       = $Guid
@@ -350,18 +338,6 @@ $enhancedNames = @(
     'intuneRestrictUserDeviceRegistration', 'OWAAttachmentRestrictions', 'SpamFilterPolicy'
 )
 
-# Keep the single drift template at or below this repository's own 40-standard cap. It
-# tracks the 23 Business Premium controls plus the 16 highest-value core items.
-# Lower-signal Core controls remain owned by the Core template and are intentionally
-# omitted here so every Business Premium security control fits without exceeding 40.
-$driftCoreNames = @(
-    'AuditLog', 'FormsPhishingProtection', 'DisableGuestDirectory', 'laps',
-    'PasswordExpireDisabled', 'EnableFIDO2',
-    'DisableTenantCreation', 'DisableAppCreation', 'AuthMethodsSettings',
-    'EnableMailboxAuditing', 'SpoofWarn', 'AddDKIM', 'AddDMARCToMOERA',
-    'TeamsZAP', 'SPDisallowInfectedFiles', 'DefaultSharingLink'
-)
-
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000001' `
     -FileName 'Shoothill-Core-Foundation.json' `
@@ -383,48 +359,6 @@ Write-StandardsTemplate `
     -Description '<p>Report-only candidates for customers with a corporate-device or enhanced-security profile. These settings can disrupt authentication, BYOD, public groups, external sharing, add-ins, long-running sessions, user-driven device join/registration, Exchange Web Services clients, and Direct Send mail flows. The Safe Documents setting also requires its own qualifying Microsoft 365 licence, and the Defender compliance connector requires validating device sync before any block behavior is trusted. Convert individual actions to Remediate only after customer approval and evidence of readiness.</p>' `
     -Standards (New-StandardsMap -Names $enhancedNames -Action Report)
 
-$driftNames = @($driftCoreNames + $businessPremiumNames)
-Write-StandardsTemplate `
-    -Guid '5a007111-0000-4000-8000-000000000004' `
-    -FileName 'Shoothill-Managed-Tenant-Drift.json' `
-    -TemplateName 'SHOOTHILL | Drift | Managed Tenant' `
-    -Description '<p>Single Shoothill drift baseline for managed Business Premium tenants. All 39 controls report deviations and auto-remediation is deliberately disabled for the initial burn-in. After operational acceptance, enable auto-remediation only for explicitly approved low-risk controls.</p>' `
-    -Standards (New-StandardsMap -Names $driftNames -Action Report -Drift) `
-    -Drift
-
-Write-StandardsTemplate `
-    -Guid '5a007111-0000-4000-8000-000000000005' `
-    -FileName 'Shoothill-Core-Foundation-Report-Only.json' `
-    -TemplateName 'SHOOTHILL | Report Only | Core | M365 Foundation' `
-    -Description '<p>Report-only copy of the Shoothill managed-tenant foundation. It checks the same Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls as the remediation template but does not make configuration changes. Use this instead of the remediation copy when observation-only assessment is required.</p>' `
-    -Standards (New-StandardsMap -Names $coreNames -Action Report) `
-    -CreatedAt $ReportOnlySuiteCreatedAt
-
-Write-StandardsTemplate `
-    -Guid '5a007111-0000-4000-8000-000000000006' `
-    -FileName 'Shoothill-Business-Premium-Security-Report-Only.json' `
-    -TemplateName 'SHOOTHILL | Report Only | Business Premium | Security' `
-    -Description '<p>Report-only copy of the Shoothill Business Premium security layer. It checks the same Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls as the remediation template but does not make configuration changes. Use this instead of the remediation copy when observation-only assessment is required.</p>' `
-    -Standards (New-StandardsMap -Names $businessPremiumNames -Action Report) `
-    -CreatedAt $ReportOnlySuiteCreatedAt
-
-Write-StandardsTemplate `
-    -Guid '5a007111-0000-4000-8000-000000000007' `
-    -FileName 'Shoothill-Enhanced-Hardening-Review-Report-Only.json' `
-    -TemplateName 'SHOOTHILL | Report Only | Enhanced | Review Required' `
-    -Description '<p>Report-only suite copy of the Shoothill Enhanced review tier. It checks the same customer-approved enhanced-security candidates as the original Enhanced template without making configuration changes.</p>' `
-    -Standards (New-StandardsMap -Names $enhancedNames -Action Report) `
-    -CreatedAt $ReportOnlySuiteCreatedAt
-
-Write-StandardsTemplate `
-    -Guid '5a007111-0000-4000-8000-000000000008' `
-    -FileName 'Shoothill-Managed-Tenant-Drift-Report-Only.json' `
-    -TemplateName 'SHOOTHILL | Report Only | Drift | Managed Tenant' `
-    -Description '<p>Report-only suite copy of the 39-control Shoothill managed-tenant drift baseline. Every control reports deviations and auto-remediation is explicitly disabled. Use this as the report-only suite drift template and do not assign it alongside another drift template.</p>' `
-    -Standards (New-StandardsMap -Names $driftNames -Action Report -Drift) `
-    -Drift `
-    -CreatedAt $ReportOnlySuiteCreatedAt
-
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000009' `
     -FileName 'Shoothill-Education-A1-A3-Security.json' `
@@ -433,12 +367,4 @@ Write-StandardsTemplate `
     -Standards (New-StandardsMap -Names $educationA1A3Names -Action Remediate) `
     -CreatedAt $EducationCreatedAt
 
-Write-StandardsTemplate `
-    -Guid '5a007111-0000-4000-8000-000000000010' `
-    -FileName 'Shoothill-Education-A1-A3-Security-Report-Only.json' `
-    -TemplateName 'SHOOTHILL | Report Only | Education A1-A3 | Security' `
-    -Description '<p>Report-only copy of the Shoothill Education A1-A3 security layer. It checks the same Exchange Online Protection, legacy authentication, app consent, mail forwarding, guest lifecycle and external-collaboration controls as the remediation template without making configuration changes. Defender for Office 365, tenant-wide Intune, resource-mailbox sign-in, Safe Senders clearing and QR Code authentication changes remain deliberately excluded.</p>' `
-    -Standards (New-StandardsMap -Names $educationA1A3Names -Action Report) `
-    -CreatedAt $EducationCreatedAt
-
-Write-Output "Generated 10 CIPP StandardsTemplateV2 templates in $templateRoot."
+Write-Output "Generated 4 CIPP StandardsTemplateV2 templates in $templateRoot."

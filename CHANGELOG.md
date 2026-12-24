@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0 — 2026-12-24
+
+One template per tier, run through CIPP Baselines. The four tier templates are unchanged, so CIPP has nothing to re-import for them.
+
+- Removed the five `Report Only` copies and both drift templates. A baseline reports first and fixes only the controls with automatic fixing switched on, which is what those copies were for. Ten templates become four: Core, Business Premium, Education A1-A3 and Enhanced.
+- The drift templates could not work as shipped. A repository template arrives assigned to the `Template Tenant` placeholder and set to run manually, and an import of a changed file puts it back to manual.
+- `DEPLOYMENT.md` and the README now describe the Baselines process: turn the feature on, **Migrate from Standards** as report-only, assign tenants, check, then enforce per control or per tenant through an `Enforce` stage. Written from CIPP's Baselines documentation and source before the first migration on our own CIPP.
+- New `tools/Test-BaselineMigration.ps1` runs CIPP's own migration code offline against the templates. On CIPP `16b0a7d` all four convert with all 94 controls. Three switches are dropped (`disableRegisteringUsers`, `disableUserDeviceJoin`, `disableUserDeviceRegistration`); the Baselines default for each means the same as the value they held.
+- Generator and validator build and check four templates. The validator now fails on a drift template, on any `autoRemediate` field and on any unexpected template. The 40-control ceiling went with the drift templates it was written for.
+
+After updating, delete these six stored templates in CIPP, or they stay behind as orphans: `SHOOTHILL | Drift | Managed Tenant` and the five `SHOOTHILL | Report Only | …` templates. CIPP's import adds and updates templates but never removes one.
+
 ## 1.3.2 — 2026-12-24
 
 Documentation only: four statements the review found to be wrong or unsourced. No template changed, so CIPP has nothing to re-import.

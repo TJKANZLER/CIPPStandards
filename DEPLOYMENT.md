@@ -1,6 +1,8 @@
 # How to deploy
 
-These steps use the menu and button names in CIPP 11.6. Nothing here changes a tenant until a template containing `Remediate` controls is run against it.
+These templates run through **Baselines**, which replaced the classic Standards and Drift pages in CIPP 11.6. A baseline only reports until automatic fixing is switched on for a control, so nothing here changes a tenant before step 7.
+
+> Steps 2 to 10 were written on 24 December 2026 from CIPP's Baselines documentation, and step 3 was checked by running CIPP's own migration code offline against these templates. None of it had yet been done on our own CIPP. If a screen differs from what is described here, follow the screen and correct this guide.
 
 ## Before you start
 
@@ -14,54 +16,113 @@ Deploy the Shoothill Conditional Access baseline separately. In particular, comp
 
 The repository must be registered as a template source. To add it, open **Tools → Catalog**, select **Add Source**, and enter `TJKANZLER/CIPPStandards`.
 
-Then use one of these, not both:
+Then open **Tools → Template Library**, choose the repository under **Community Repository**, leave the branch as `main`, and select **Submit**. CIPP imports the four templates and re-imports them every seven days.
 
-- **Keep them in step automatically.** Open **Tools → Template Library**, choose the repository under **Community Repository**, leave the branch as `main`, and select **Submit**. CIPP imports all ten templates and re-imports them every seven days.
-- **Import once.** Open **Tools → Catalog**, open the source, tick the templates, and select **Import Selected**.
+They are stored as classic Standards templates, assigned to the placeholder `Template Tenant` and set to run manually. Importing changes no tenant. With Baselines switched on, CIPP hides the Standards pages, but the stored templates are still updated by the weekly import and are what step 3 reads.
 
-All ten arrive assigned to the placeholder `Template Tenant`, with no exclusions, and set to run manually. Importing changes no tenant.
+## 2. Turn on Baselines (once)
 
-When a template file later changes in the repository, CIPP's import keeps only the tenant assignment and tenant exclusions of the stored template. A control promoted to `Remediate`, the schedule setting, and drift alert or auto-remediation settings edited in CIPP are all replaced by the repository version. To keep a variation for one tenant, use **Clone & Edit Template** on the Standards **Templates** page.
+1. Open **CIPP Settings** and the **Features** tab.
+2. Open the actions menu on the **Baselines** row and choose **Enable Feature**.
+3. Reload the page. **Baselines** now appears under Tenant Administration in place of Standards.
 
-## 2. Assign a template to a tenant
+Turning Baselines on hides the classic Standards and Drift pages and stops their scheduled runs. The stored Standards templates are not changed. Turning the feature off again brings the Standards pages and their schedules back as they were.
 
-On the Standards **Templates** page, for each template the tenant needs:
+## 3. Bring the templates into Baselines
 
-1. Select **Edit Template**.
-2. Under **Included Tenants**, pick the tenant or tenant group. This replaces `Template Tenant`.
-3. Leave **Do not run on schedule** on until the tenant has been checked and piloted.
-4. Select **Save Template**.
+Migrating needs permission to edit baselines and access to all tenants.
 
-Create the Shoothill tenant groups in CIPP, then map:
+1. Open **Baselines** and select the **Baselines** tab.
+2. Select **Migrate from Standards**. The flyout lists every stored Standards template, with the ones it can convert already ticked. Nothing is changed yet.
+3. Leave the four `SHOOTHILL` templates ticked and clear the tick on anything else.
+4. Read any note in orange under a template.
+5. Leave **Import everything as report-only (recommended)** ticked. With it off, every Core, Business Premium and Education control starts correcting tenants on the first run.
+6. Leave the option about migrated drift templates clear. There are no drift templates here.
+7. Select **Migrate**. Each of the four should show **Migrated**.
 
-| CIPP tenant group | Templates |
+Each template becomes a baseline with the same name and the same number of controls: 37, 23, 14 and 20. It has one stage called **Default**, automatic fixing is off on every control, and **Disable Scheduled Runs** is on, so it does nothing until someone runs it. In place of tenants it carries the placeholder `Exported Template`.
+
+Expect these notes in the preview. None needs action:
+
+- on every template, that it was assigned to the `Template Tenant` placeholder and that run-manually was carried over;
+- on Business Premium, that `disableRegisteringUsers` was dropped from `intuneDeviceRegLocalAdmins`;
+- on Enhanced, that `disableUserDeviceJoin` and `disableUserDeviceRegistration` were dropped from the two device-restriction controls.
+
+Baselines replaced those three switches with a choice that defaults to no users, which is what the switches were set to. Any other note about a dropped setting or a skipped control is unexpected: stop and check it. `tools/Test-BaselineMigration.ps1` shows the same notes before anything is done in CIPP.
+
+## 4. Assign tenants
+
+For each baseline the tenant needs:
+
+1. Open the baseline in the editor with **Edit Baseline**.
+2. Under **Assigned Tenants**, remove `Exported Template` and pick the tenant or tenant group.
+3. Select **Save Baseline**. CIPP offers a check of the assigned tenants, which makes no changes.
+
+| Baseline | Assign to |
 |---|---|
-| Core | Core foundation remediation **or** Core foundation report-only |
-| Business Premium | Matching-posture Core + Business Premium templates |
-| Education A1-A3 | Matching-posture Core + Education A1-A3 templates; do not also assign Business Premium |
-| Enhanced Approved | Enhanced controls promoted individually after approval |
-| Standards Exceptions | Exclude from the affected template while an exception is active |
+| `SHOOTHILL \| Core \| M365 Foundation` | Every managed tenant |
+| `SHOOTHILL \| Business Premium \| Security` | Tenants on Business Premium or equivalent |
+| `SHOOTHILL \| Education A1-A3 \| Security` | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
+| `SHOOTHILL \| Enhanced \| Review Required` | Only a tenant being assessed for stricter controls |
 
-Avoid assigning two versions of the same Shoothill template to one tenant. CIPP gives more specific tenant targeting precedence and uses the newer template when specificity is equal, which can hide accidental duplicates.
+Give a tenant Business Premium or Education, never both. Use **Excluded Tenants** for a tenant that a group assignment would otherwise include.
 
-## 3. Check a tenant without changing it
+## 5. Check a tenant without changing it
 
-1. Assign `SHOOTHILL | Report Only | Core | M365 Foundation` to the tenant, plus the report-only Business Premium or Education template that matches its licences.
-2. On the Standards **Templates** page, select **Run Template Now** on each one and pick the tenant.
-3. When the run has finished, select **View Tenant Report** to see each control's current value against the expected one.
+1. Open **Baselines**, select the **Alignment** tab, and select the tenant.
+2. Select **Run All Assigned Baselines**. With automatic fixing off, a run only compares.
+3. When the run has finished, read each control's state in the Tenant View: **Compliant**, **Drift**, **Skipped - No License** and so on. Select a row to see the expected and current values side by side.
+4. Select **What-If Report** for a customer-ready preview of what the baselines would change. It can be downloaded as a PDF.
 
-Report-only templates never change a tenant. Agree what to do about each difference before applying anything.
+CIPP compares against the data it last collected from the tenant, not the live settings. After changing something in the tenant, run **Refresh CIPPDB Cache** for it from the Tenants page before comparing again.
 
-## 4. Apply Core
+Agree with the customer what to do about each difference:
 
-1. Start with one internal or low-complexity tenant.
-2. Move the tenant from the report-only Core template to `SHOOTHILL | Core | M365 Foundation`, then select **Run Template Now**.
-3. Review the result in **View Tenant Report** and check service health.
-4. Validate guest access, Forms, mail tips, external-mail marking, quarantine notifications, Outlook's built-in Report button, DKIM status, Teams meetings/resource accounts, and SharePoint sharing/version control.
-5. Resolve expected exceptions in CIPP; do not edit generated JSON per tenant.
-6. Expand to the Core tenant group only after a clean pilot.
+- **Accept Deviation** records a difference the tenant is allowed to keep. It asks for a reason, an optional expiry date, and whether to correct the setting when the acceptance runs out.
+- **Create Tenant Override** gives one tenant its own value for a control. It asks for a reason and an optional expiry date, and takes effect on the next run.
 
-Remediation sets each control to the template's value whichever direction that is from the tenant's current setting. Check these Core effects before the first remediation run:
+## 6. Keep checking on a schedule
+
+When the first check looks right, open the baseline in the editor, clear **Disable Scheduled Runs** and select **Save Baseline**. CIPP then checks every assigned tenant twice a day. It still only reports.
+
+## 7. Enforce
+
+Work through the tier's checklist below first. Then choose how far to go:
+
+| To do this | Use |
+|---|---|
+| Fix one control on one tenant, once | On the control's row in **Alignment**: **Remediate Now** applies it straight away, **Deny & Fix Deviation** on the next run. Neither keeps it fixed, so if the setting drifts again it shows as a new deviation. |
+| Keep a control fixed on every tenant in the baseline | **Automatically fix this when the setting drifts** on that control in the baseline editor |
+| Enforce a whole tier one tenant at a time | An `Enforce` stage, described next |
+
+To add an `Enforce` stage to a baseline:
+
+1. In the baseline editor, with the **Default** stage open, select **Add Stage** and choose to copy the current stage. Name it `Enforce`.
+2. Under **Graduation Conditions**, add **Manual approval by an operator**.
+3. In the new stage, choose **Set all standards to** and then **Automatically fix when settings drift**. In Core, switch it back off on `AddDMARCToMOERA`, which CIPP cannot fix.
+4. Select **Save Baseline**. Saving never moves a tenant forward.
+5. To enforce a tenant, open the **Alignment** tab, select the tenant, and select **Move to next stage** on the baseline's card. The `Enforce` stage applies on the next run.
+
+**Move back a stage** stops the `Enforce` stage applying to that tenant from the next run. Settings already applied stay as they are.
+
+Once a tenant has an override, start runs with **Run All Assigned Baselines** on the **Alignment** tab. **Run Baseline Now** applies that one baseline as it stands and ignores tenant overrides for that run.
+
+Which controls to fix automatically:
+
+| Baseline | Automatic fixing |
+|---|---|
+| Core | All except `AddDMARCToMOERA` |
+| Business Premium | All 23 |
+| Education A1-A3 | All 14 |
+| Enhanced | None, until a control is approved for that customer (see *Enhanced hardening*) |
+
+Automatic fixing sets each control to the template's value whichever direction that is from the tenant's current setting, and puts it back after any later manual change.
+
+### Before enforcing Core
+
+Start with one internal or low-complexity tenant. Validate guest access, Forms, mail tips, external-mail marking, quarantine notifications, Outlook's built-in Report button, DKIM status, Teams meetings/resource accounts, and SharePoint sharing/version control.
+
+Check these Core effects first:
 
 - `DefaultSharingLink` sets the default SharePoint and OneDrive link to specific people with view permission.
 - `TeamsGuestAccess` turns Teams guest access on if the customer has turned it off.
@@ -69,7 +130,7 @@ Remediation sets each control to the template's value whichever direction that i
 - `AuthenticationMethods` targets Microsoft Authenticator at all users, replacing any group-scoped targeting.
 - `AddDMARCToMOERA` only reports. CIPP cannot create the record, so a missing DMARC record on the `onmicrosoft.com` domain has to be added by hand.
 
-## 5. Apply Business Premium
+### Before enforcing Business Premium
 
 Confirm Business Premium or equivalent licences first. Then specifically test:
 
@@ -87,20 +148,20 @@ Confirm Business Premium or equivalent licences first. Then specifically test:
 - confirm the Billing Administrator GDAP role is present before `DisableSelfServiceLicenses` runs, and confirm no legitimate self-service license/trial workflow depends on the current behavior;
 - confirm `GuestInvite`'s `adminsGuestInvitersAndAllMembers` value doesn't block a guest-inviting workflow the tenant relies on today.
 
-The named anti-spam policy remains in Enhanced Report-only. Compare it with any Microsoft Standard/Strict preset security policies and existing custom policies before promotion; do not create two competing priority-zero policies.
+The named anti-spam policy stays in Enhanced with automatic fixing off. Compare it with any Microsoft Standard/Strict preset security policies and existing custom policies before switching it on; do not create two competing priority-zero policies.
 
-Before the first Business Premium remediation run, also account for these effects:
+Before automatic fixing is first switched on, also account for these effects:
 
 - `AntiPhishPolicy`, `SafeAttachmentPolicy`, `SafeLinksPolicy` and `MalwareFilterPolicy` each create a new policy with the Shoothill name and a rule at priority 0 covering every accepted domain. They do not adopt an existing policy, so they take precedence over the customer's existing custom policies.
 - `EmptyFilterIPAllowList` empties the connection-filter IP allow list. Check for third-party mail gateways and phishing-simulation senders that rely on it.
 - `intuneRequireMFA` sets the Entra device setting that requires MFA to register or join devices. Microsoft requires that setting to be off once a Conditional Access policy using the Register or join devices user action is enforced, so change this control to `Not required (enforce with Conditional Access)` at the same time as that policy is enforced, not before.
 - `GuestInvite` sets who can invite guests to admins, guest inviters and all members. That widens a tenant currently restricted to admins or to nobody.
 
-Run remediation only after exceptions have an owner, reason, approval, and review date.
+Enforce only after exceptions have an owner, reason, approval, and review date.
 
-## 6. Apply Education A1-A3
+### Before enforcing Education A1-A3
 
-Use the Education security layer instead of Business Premium for mixed Office 365 A1 and Microsoft 365 A3 tenants. Start with the report-only copy and validate:
+Use the Education baseline instead of Business Premium for mixed Office 365 A1 and Microsoft 365 A3 tenants. Validate:
 
 - SMTP AUTH applications, scanners, and multifunction devices;
 - legitimate forwarding, outbound-spam thresholds, and sender-unblock procedures;
@@ -112,53 +173,46 @@ Use the Education security layer instead of Business Premium for mixed Office 36
 - whether mailbox Safe Senders lists need separate review after exporting the existing junk-email configuration;
 - whether the customer wants QR Code authentication enabled for shared-device or classroom workflows.
 
-Do not add Defender for Office 365 or tenant-wide Intune controls unless every benefiting user has appropriate licensing. `DisableResourceMailbox` is excluded because it blocks sign-in on every unlicensed room and equipment mailbox account, and a school may sign in to those directly: check before adding it. CIPP leaves licensed accounts such as Teams Rooms alone. `SafeSendersDisable` is excluded because its report action does not inventory existing entries while remediation clears every mailbox list. `DisableQRCodePin` is excluded because Microsoft supports QR Code authentication for qualifying Education users and shared devices; apply either control separately only after customer approval and a documented rollback/export plan.
+Do not add Defender for Office 365 or tenant-wide Intune controls unless every benefiting user has appropriate licensing. `DisableResourceMailbox` is excluded because it blocks sign-in on every unlicensed room and equipment mailbox account, and a school may sign in to those directly: check before adding it. CIPP leaves licensed accounts such as Teams Rooms alone. `SafeSendersDisable` is excluded because its report does not inventory existing entries while fixing it clears every mailbox list. `DisableQRCodePin` is excluded because Microsoft supports QR Code authentication for qualifying Education users and shared devices; apply either control separately only after customer approval and a documented rollback/export plan.
 
-## 7. Keep it applied
+## 8. Enhanced hardening
 
-A template set to run manually is applied once each time someone runs it. To have CIPP re-check and re-apply it every twelve hours, select **Set Schedule** on the Standards **Templates** page. Do this only after the tenant's pilot is clean, because a scheduled `Remediate` control reverts any later manual change to that setting.
-
-A template update from this repository sets the template back to manual, so check the **Run Manually** column after each release.
-
-## 8. Enable drift
-
-CIPP supports one drift template per tenant. The repository's current drift template is built from Core plus all Business Premium controls, so assign `SHOOTHILL | Drift | Managed Tenant` only after the Core and Business Premium desired state has been accepted. Do not assign either current drift template to an Education tenant. Use the report-only Education standards results for recurring review until a dedicated Education drift template is designed and validated.
-
-Keep all drift entries in `Report` with `autoRemediate: false` for an initial 30-day burn-in. Review deviations at least weekly and classify each as:
-
-- unauthorized drift — remediate and investigate;
-- approved exception — document owner and expiry;
-- template defect — correct centrally and regenerate;
-- licensing or unsupported workload — move the tenant to the correct tier.
-
-After burn-in, Shoothill may enable auto-remediation for a small allow-list of low-risk, well-tested controls. Do not automatically remediate authentication methods, app consent, forwarding, sharing, device enrolment, or Defender policy settings without a change-control decision.
-
-## 9. Enhanced hardening
-
-The Enhanced template is evidence gathering, not a universal service baseline. Obtain explicit customer approval before changing any action from `Report` to `Remediate`. Coordinate unmanaged-device restrictions with Conditional Access so a customer is not unintentionally blocked on both the identity and SharePoint control planes.
+The Enhanced baseline is evidence gathering, not a universal service baseline. Obtain explicit customer approval before switching automatic fixing on for any of its controls. Coordinate unmanaged-device restrictions with Conditional Access so a customer is not unintentionally blocked on both the identity and SharePoint control planes.
 
 Safe Documents is deliberately isolated here because it is not included in Defender for Office 365 Plan 1 or Plan 2. Verify the tenant has a qualifying Microsoft 365 product before enabling that standard.
 
-Before converting any of the following to `Remediate`, complete the specific validation each one needs:
+Before switching automatic fixing on for any of the following, complete the specific validation each one needs:
 
 - `intuneRestrictUserDeviceJoin` / `intuneRestrictUserDeviceRegistration` — confirm the tenant provisions every device through Autopilot or another admin-driven path; the default value blocks all user-initiated device join and registration.
 - `DisableEWS` — confirm no backup vendor, LOB integration, or Outlook build older than 16.0.19127 depends on Exchange Web Services.
 - `EXODirectSend` — test scan-to-email and multifunction-device mail flows the same way SMTP AUTH is tested before Business Premium rollout.
-- `DefenderCompliancePolicy` — validate Windows device sync with Defender before setting `windowsDeviceBlockedOnMissingPartnerData`; Microsoft forces this on automatically once `ConnectWindows` is enabled, so a device that hasn't synced yet can be blocked. The template sets only the Windows connector options; CIPP treats every option the template leaves out as off, so a tenant with the Android, iOS or macOS connectors enabled reports as non-compliant and would have them switched off by remediation. Set every connector option explicitly before promoting this control.
+- `DefenderCompliancePolicy` — validate Windows device sync with Defender before setting `windowsDeviceBlockedOnMissingPartnerData`; Microsoft forces this on automatically once `ConnectWindows` is enabled, so a device that hasn't synced yet can be blocked. The template sets only the Windows connector options; CIPP treats every option the template leaves out as off, so a tenant with the Android, iOS or macOS connectors enabled reports as non-compliant and would have them switched off by automatic fixing. Set every connector option explicitly before switching it on for this control.
+
+## 9. When a template changes in this repository
+
+The weekly import updates the stored Standards template, not the baseline. To bring a change across, select **Migrate from Standards** again: a template that has changed shows **Will update**.
+
+Updating keeps the deviations already accepted or denied, and nothing else. CIPP rebuilds the baseline from the stored template, so it comes back as it first arrived: one **Default** stage, automatic fixing off on every control, the `Enforce` stage gone, and `Exported Template` in place of the assigned tenants. Nothing is checked or fixed on any tenant until the tenants are assigned again.
+
+So for a small change, make the same edit in the baseline editor and clear that template's tick. Update a baseline in full only when the change is too large to repeat by hand, and note its tenants and automatic-fixing choices first.
+
+A template that has changed is ticked for update every time the flyout is opened, whoever opens it and for whatever reason. Clear the tick unless the update is meant.
 
 ## 10. Roll back
 
-CIPP standards are desired-state enforcement, not transactional deployments. Before each rollout, export the affected workload configuration or record it in the change ticket. If a standard causes an incident:
+A baseline is desired-state enforcement, not a transactional deployment. Before enforcing, export the affected workload configuration or record it in the change ticket. If a control causes an incident:
 
-1. remove or exclude the tenant from the template;
-2. restore the prior workload value;
-3. confirm the standard no longer reapplies;
-4. document the exception and review date;
-5. update the central template only when the change is valid for the whole Shoothill tier.
+1. On the **Alignment** tab, use **Move back a stage** for the tenant, or switch automatic fixing off on the control in the baseline editor. For one tenant only, use **Create Tenant Override** or add the tenant to **Excluded Tenants**.
+2. Restore the prior workload value by hand. CIPP does not put a setting back.
+3. Run the baseline and confirm the control is no longer corrected.
+4. Record the exception and its review date.
+5. Update the template here only when the change is valid for the whole tier.
+
+To go back to classic Standards altogether, disable the **Baselines** feature under **CIPP Settings → Features**. The Standards pages and their schedules return as they were.
 
 ## 11. Report per tenant
 
-Use the same centrally maintained templates for every tenant, but generate and review results tenant by tenant. A useful customer report should include:
+Use the same centrally maintained baselines for every tenant, but review results tenant by tenant. The **What-If Report** gives the customer-facing preview. A useful customer report should include:
 
 | Field | Purpose |
 |---|---|
@@ -170,4 +224,4 @@ Use the same centrally maintained templates for every tenant, but generate and r
 | Owner and due date | Makes the outcome operationally accountable |
 | Exception review date | Prevents permanent undocumented exceptions |
 
-Do not maintain tenant-specific copies of the repository JSON. Store targeting and exclusions in CIPP so central template updates remain consistent across customers.
+Do not maintain tenant-specific copies of the repository JSON. Keep targeting, accepted deviations and tenant overrides in CIPP so central template updates stay consistent across customers.

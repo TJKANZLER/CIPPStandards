@@ -18,8 +18,8 @@ if (-not (Test-Path -LiteralPath $templateRoot -PathType Container)) {
 }
 
 $files = @(Get-ChildItem -LiteralPath $templateRoot -Filter '*.json' -File)
-if ($files.Count -ne 10) {
-    $errors.Add("Expected 10 StandardsTemplateV2 JSON files but found $($files.Count).")
+if ($files.Count -ne 4) {
+    $errors.Add("Expected 4 StandardsTemplateV2 JSON files but found $($files.Count).")
 }
 
 foreach ($file in $files) {
@@ -60,8 +60,10 @@ foreach ($file in $files) {
     }
 
     $standardCount = @($inner.standards.PSObject.Properties).Count
-    if ($standardCount -gt 40) {
-        $errors.Add("$($file.Name) has $standardCount standards; this repository caps a template at 40.")
+    # Drift templates and report-only copies are no longer shipped: CIPP Baselines
+    # reports first and fixes only where automatic fixing is switched on.
+    if ($inner.type -eq 'drift') {
+        $errors.Add("Drift templates are not shipped: $($file.Name).")
     }
 
     foreach ($standard in $inner.standards.PSObject.Properties) {
@@ -69,16 +71,8 @@ foreach ($file in $files) {
         if ($actions.Count -ne 1 -or $actions[0].value -notin @('Report', 'Remediate') -or $actions[0].label -ne $actions[0].value) {
             $errors.Add("Invalid action for $($standard.Name) in $($file.Name).")
         }
-        if ($inner.type -eq 'drift') {
-            if ($actions[0].value -ne 'Report') {
-                $errors.Add("Drift standard $($standard.Name) is not Report-only.")
-            }
-            if ($standard.Value.autoRemediate -ne $false) {
-                $errors.Add("Drift standard $($standard.Name) does not explicitly disable auto-remediation.")
-            }
-        }
-        elseif ($standard.Value.PSObject.Properties.Name -contains 'autoRemediate') {
-            $errors.Add("Regular template standard $($standard.Name) unexpectedly contains autoRemediate.")
+        if ($standard.Value.PSObject.Properties.Name -contains 'autoRemediate') {
+            $errors.Add("Standard $($standard.Name) in $($file.Name) unexpectedly contains autoRemediate.")
         }
     }
 
@@ -99,16 +93,10 @@ foreach ($duplicate in $templates | Group-Object { $_.Inner.templateName } | Whe
 }
 
 $expected = [ordered]@{
-    'SHOOTHILL | Core | M365 Foundation'                        = 37
-    'SHOOTHILL | Business Premium | Security'                   = 23
-    'SHOOTHILL | Enhanced | Review Required'                    = 20
-    'SHOOTHILL | Drift | Managed Tenant'                        = 39
-    'SHOOTHILL | Report Only | Core | M365 Foundation'          = 37
-    'SHOOTHILL | Report Only | Business Premium | Security'     = 23
-    'SHOOTHILL | Report Only | Enhanced | Review Required'      = 20
-    'SHOOTHILL | Report Only | Drift | Managed Tenant'          = 39
-    'SHOOTHILL | Education A1-A3 | Security'                     = 14
-    'SHOOTHILL | Report Only | Education A1-A3 | Security'       = 14
+    'SHOOTHILL | Core | M365 Foundation'      = 37
+    'SHOOTHILL | Business Premium | Security' = 23
+    'SHOOTHILL | Enhanced | Review Required'  = 20
+    'SHOOTHILL | Education A1-A3 | Security'  = 14
 }
 foreach ($name in $expected.Keys) {
     $template = $templates | Where-Object { $_.Inner.templateName -eq $name }
@@ -121,26 +109,16 @@ foreach ($name in $expected.Keys) {
     }
 }
 
-$driftTemplates = @($templates | Where-Object { $_.Inner.type -eq 'drift' })
-if ($driftTemplates.Count -ne 2) {
-    $errors.Add("Expected two drift templates, one per suite, but found $($driftTemplates.Count).")
-}
-
-$regularTemplates = @($templates | Where-Object { $_.Inner.type -ne 'drift' })
-if ($regularTemplates.Count -ne 8) {
-    $errors.Add("Expected eight regular standards templates but found $($regularTemplates.Count).")
+foreach ($template in $templates) {
+    if ($template.Inner.templateName -notin $expected.Keys) {
+        $errors.Add("Unexpected template: $($template.Inner.templateName) ($($template.File)).")
+    }
 }
 
 $core = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Core | M365 Foundation' }
 $business = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Business Premium | Security' }
 $enhanced = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Enhanced | Review Required' }
-$drift = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Drift | Managed Tenant' }
-$reportCore = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Core | M365 Foundation' }
-$reportBusiness = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Business Premium | Security' }
-$reportEnhanced = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Enhanced | Review Required' }
-$reportDrift = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Drift | Managed Tenant' }
 $education = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Education A1-A3 | Security' }
-$reportEducation = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Education A1-A3 | Security' }
 
 # Standards CIPP cannot remediate (catalog disabledFeatures.remediate). Remediate could
 # only ever report on these, so enforcement templates carry them as Report.
@@ -178,47 +156,6 @@ foreach ($standard in $enhanced.Inner.standards.PSObject.Properties) {
         $errors.Add("Enhanced standard must remain Report-only: $($standard.Name)")
     }
 }
-foreach ($template in @($reportCore, $reportBusiness, $reportEnhanced, $reportDrift, $reportEducation)) {
-    foreach ($standard in $template.Inner.standards.PSObject.Properties) {
-        if ($standard.Value.action[0].value -ne 'Report') {
-            $errors.Add("Report-only template standard is not Report: $($template.Inner.templateName) / $($standard.Name)")
-        }
-    }
-}
-
-foreach ($pair in @(
-    @($core, $reportCore),
-    @($business, $reportBusiness),
-    @($enhanced, $reportEnhanced),
-    @($drift, $reportDrift),
-    @($education, $reportEducation)
-)) {
-    $sourceIds = @($pair[0].StandardIds | Sort-Object)
-    $reportIds = @($pair[1].StandardIds | Sort-Object)
-    if (Compare-Object -ReferenceObject $sourceIds -DifferenceObject $reportIds) {
-        $errors.Add("Report-only template does not match its remediation source: $($pair[0].Inner.templateName)")
-        continue
-    }
-
-    foreach ($standardId in $sourceIds) {
-        $sourceSettings = [ordered]@{}
-        $reportSettings = [ordered]@{}
-        foreach ($property in $pair[0].Inner.standards.$standardId.PSObject.Properties) {
-            if ($property.Name -ne 'action') {
-                $sourceSettings[$property.Name] = $property.Value
-            }
-        }
-        foreach ($property in $pair[1].Inner.standards.$standardId.PSObject.Properties) {
-            if ($property.Name -ne 'action') {
-                $reportSettings[$property.Name] = $property.Value
-            }
-        }
-        if (($sourceSettings | ConvertTo-Json -Depth 100 -Compress) -ne ($reportSettings | ConvertTo-Json -Depth 100 -Compress)) {
-            $errors.Add("Report-only settings do not match the remediation source: $($pair[0].Inner.templateName) / $standardId")
-        }
-    }
-}
-
 if ($business.StandardIds -contains 'AtpPolicyForO365') {
     $errors.Add('Safe Documents must not appear in the Business Premium template.')
 }
@@ -246,29 +183,6 @@ foreach ($id in $educationExcluded) {
 $regularIds = @($core.StandardIds + $business.StandardIds + $enhanced.StandardIds)
 foreach ($duplicate in $regularIds | Group-Object | Where-Object Count -gt 1) {
     $errors.Add("A standard is owned by multiple regular Shoothill tiers: $($duplicate.Name)")
-}
-
-foreach ($driftTemplate in @($drift, $reportDrift)) {
-    foreach ($id in $business.StandardIds) {
-        if ($driftTemplate.StandardIds -notcontains $id) {
-            $errors.Add("Business Premium standard is missing from $($driftTemplate.Inner.templateName): $id")
-        }
-    }
-}
-
-$expectedDriftCore = @(
-    'AuditLog', 'FormsPhishingProtection', 'DisableGuestDirectory', 'laps',
-    'PasswordExpireDisabled', 'EnableFIDO2',
-    'DisableTenantCreation', 'DisableAppCreation', 'AuthMethodsSettings',
-    'EnableMailboxAuditing', 'SpoofWarn', 'AddDKIM', 'AddDMARCToMOERA',
-    'TeamsZAP', 'SPDisallowInfectedFiles', 'DefaultSharingLink'
-)
-foreach ($driftTemplate in @($drift, $reportDrift)) {
-    foreach ($id in $expectedDriftCore) {
-        if ($driftTemplate.StandardIds -notcontains $id) {
-            $errors.Add("Required Core standard is missing from $($driftTemplate.Inner.templateName): $id")
-        }
-    }
 }
 
 foreach ($template in $templates) {
@@ -319,7 +233,7 @@ if ($CippStandardsCatalogPath) {
                         continue
                     }
                     $allowedFields = @(
-                        'action', 'autoRemediate'
+                        'action'
                         @($catalogById[$standard.Name].addedComponent) | ForEach-Object {
                             if ($_.name) { ($_.name -split '\.')[-1] }
                         }
@@ -390,4 +304,4 @@ if ($errors.Count -gt 0) {
 
 $uniqueRegularControls = @($regularIds | Sort-Object -Unique).Count
 $catalogMessage = if ($CippStandardsCatalogPath) { ', including current CIPP catalog identifiers and fields' } else { '' }
-Write-Output "PASS: 10 templates, $uniqueRegularControls unique tier controls, matching report-only copies of five originals, a 14-control Education A1-A3 alternative, two $($drift.StandardCount)-control report-only drift templates with auto-remediation disabled, safe unassigned imports, and no cross-tier ownership overlap$catalogMessage."
+Write-Output "PASS: 4 templates, $uniqueRegularControls unique tier controls, a 14-control Education A1-A3 alternative, safe unassigned manual-run imports, no drift or report-only copies, and no cross-tier ownership overlap$catalogMessage."

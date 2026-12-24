@@ -1,46 +1,45 @@
 # Shoothill CIPP Standards
 
-Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports the ten files in `StandardsTemplateV2/` straight from this repository. Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
+Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports the four files in `StandardsTemplateV2/` straight from this repository, and they are run through CIPP **Baselines**. Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
 
 ## Templates
 
-| Template | Controls | When it is run | Use it for |
+| Template | Controls | Meant to be | Use it for |
 |---|---:|---|---|
-| `SHOOTHILL \| Core \| M365 Foundation` | 37 | Changes the tenant | Every managed tenant |
-| `SHOOTHILL \| Business Premium \| Security` | 23 | Changes the tenant | Business Premium or equivalent |
-| `SHOOTHILL \| Education A1-A3 \| Security` | 14 | Changes the tenant | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
-| `SHOOTHILL \| Enhanced \| Review Required` | 20 | Reports only | Stricter controls that need customer approval first |
-| `SHOOTHILL \| Drift \| Managed Tenant` | 39 | Reports only | Drift monitoring for Business Premium tenants |
-| `SHOOTHILL \| Report Only \| Core \| M365 Foundation` | 37 | Reports only | Checking a tenant against Core |
-| `SHOOTHILL \| Report Only \| Business Premium \| Security` | 23 | Reports only | Checking a tenant against Business Premium |
-| `SHOOTHILL \| Report Only \| Education A1-A3 \| Security` | 14 | Reports only | Checking a tenant against Education |
-| `SHOOTHILL \| Report Only \| Enhanced \| Review Required` | 20 | Reports only | Report-only suite copy of Enhanced |
-| `SHOOTHILL \| Report Only \| Drift \| Managed Tenant` | 39 | Reports only | Report-only suite copy of Drift |
+| `SHOOTHILL \| Core \| M365 Foundation` | 37 | Enforced | Every managed tenant |
+| `SHOOTHILL \| Business Premium \| Security` | 23 | Enforced | Business Premium or equivalent |
+| `SHOOTHILL \| Education A1-A3 \| Security` | 14 | Enforced | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
+| `SHOOTHILL \| Enhanced \| Review Required` | 20 | Reported only | Stricter controls that need customer approval first |
 
-Every template arrives unassigned and set to run manually, so importing them changes no tenant. Each `Report Only` template has the same controls and values as its original with every action set to `Report`.
+Every template arrives unassigned and set to run manually, so importing them changes no tenant. Brought into Baselines, every control starts as report only: CIPP shows what differs and changes nothing until automatic fixing is switched on for that control.
+
+There are no `Report Only` copies and no drift templates any more. One baseline per tier now does both jobs.
 
 ## Deploy
 
 This is the short version. [DEPLOYMENT.md](DEPLOYMENT.md) has every step and the checks for each tier.
 
-1. **Get the templates into CIPP.** Open **Tools → Template Library**, choose `TJKANZLER/CIPPStandards` under **Community Repository**, and select **Submit**. CIPP imports all ten and re-imports them every seven days.
-2. **Assign a report-only template.** On the Standards **Templates** page, select **Edit Template** on `SHOOTHILL | Report Only | Core`, pick the tenant under **Included Tenants**, and select **Save Template**. Add the report-only Business Premium or Education template that matches the tenant's licences.
-3. **Check the tenant.** Select **Run Template Now**, pick the tenant, then **View Tenant Report**. Nothing is changed.
-4. **Apply.** Agree the differences with the customer, work through the tier's checklist in DEPLOYMENT.md, then swap the tenant onto the matching non-report template and select **Run Template Now**.
-5. **Keep it applied.** Once the pilot is clean, select **Set Schedule** so CIPP re-applies the template every twelve hours.
+1. **Get the templates into CIPP.** Open **Tools → Template Library**, choose `TJKANZLER/CIPPStandards` under **Community Repository**, and select **Submit**. CIPP imports all four and re-imports them every seven days.
+2. **Turn on Baselines.** Open **CIPP Settings**, the **Features** tab, and choose **Enable Feature** on the **Baselines** row. This hides the classic Standards pages.
+3. **Bring the templates across.** Open **Baselines**, the **Baselines** tab, and select **Migrate from Standards**. Keep the four `SHOOTHILL` templates ticked, leave **Import everything as report-only (recommended)** ticked, and select **Migrate**.
+4. **Assign tenants.** Open each baseline, pick the tenants under **Assigned Tenants**, and select **Save Baseline**.
+5. **Check the tenant.** On the **Alignment** tab, select the tenant and then **Run All Assigned Baselines**. Nothing is changed. **What-If Report** gives a preview to share with the customer.
+6. **Enforce.** Agree the differences with the customer, work through the tier's checklist in DEPLOYMENT.md, then switch on automatic fixing.
 
-Two rules:
+Three rules:
 
-- Assign either a template or its `Report Only` copy to a tenant, never both, and only one of Business Premium or Education.
-- Do not edit an imported template in CIPP. The next update from this repository replaces everything except the tenant assignment. Change it here, or use **Clone & Edit Template** for a one-tenant variation.
+- Never clear **Import everything as report-only (recommended)**. With it off, the Core, Business Premium and Education controls start correcting tenants on the first run.
+- Give a tenant Business Premium or Education, never both.
+- Change a control's value here, not in CIPP. Tenants, automatic fixing, accepted deviations and tenant overrides are set in CIPP.
 
 ## What is in the repository
 
 | Path | Purpose |
 |---|---|
-| `StandardsTemplateV2/` | The ten templates CIPP imports. Generated, so never edit them by hand. |
+| `StandardsTemplateV2/` | The four templates CIPP imports. Generated, so never edit them by hand. |
 | `tools/New-ShoothillStandards.ps1` | Generates the templates. Every setting lives here. |
 | `tools/Test-ShoothillStandards.ps1` | Checks the generated templates. |
+| `tools/Test-BaselineMigration.ps1` | Runs CIPP's own migration code offline to check the templates reach Baselines intact. |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to deploy, tier by tier. |
 | [STANDARDS-MATRIX.md](STANDARDS-MATRIX.md) | What each template sets, the design decisions, and what is left out on purpose. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
@@ -59,20 +58,24 @@ PowerShell 7 is required.
    ./tools/Test-ShoothillStandards.ps1
    ```
 
-3. Before a release, also check against the current CIPP standards catalog, which is `backend/Config/standards.json` in `CyberDrain/CIPP`:
+3. Before a release, also check against current CIPP. Both checks need a local clone of `CyberDrain/CIPP` and neither contacts a CIPP instance:
 
    ```powershell
    ./tools/Test-ShoothillStandards.ps1 `
      -CippStandardsCatalogPath /path/to/CIPP/backend/Config/standards.json
+   ./tools/Test-BaselineMigration.ps1 -CippRepositoryPath /path/to/CIPP
    ```
+
+   The first checks every control and setting against CIPP's standards catalog. The second runs CIPP's **Migrate from Standards** code on the templates and fails if a control would be skipped or a setting lost.
 
 4. Add a `CHANGELOG.md` entry and bump `$UpdatedAt` in the generator.
 
-The checker prints every error it finds and exits non-zero. Review the suite quarterly and whenever CIPP changes its standards catalog or Microsoft changes licensing or security guidance.
+Each check prints every error it finds and exits non-zero. Review the suite quarterly and whenever CIPP changes its standards catalog or Microsoft changes licensing or security guidance.
 
 ## References
 
-- [CIPP Standards and Drift](https://docs.cipp.app/user-documentation/tenant/standards)
-- [CIPP standards templates](https://docs.cipp.app/user-documentation/tenant/standards/template)
-- [CIPP Standards vs Drift](https://docs.cipp.app/troubleshooting/frequently-asked-questions/standards-v-drift)
+- [CIPP Baselines](https://docs.cipp.app/user-documentation/tenant/baselines)
+- [Migrating from Standards](https://docs.cipp.app/user-documentation/tenant/baselines/migrating-from-standards)
+- [Add or Edit Baseline](https://docs.cipp.app/user-documentation/tenant/baselines/template)
+- [Baseline Alignment](https://docs.cipp.app/user-documentation/tenant/baselines/alignment)
 - [CIPP standards catalog](https://github.com/CyberDrain/CIPP/blob/main/backend/Config/standards.json)
