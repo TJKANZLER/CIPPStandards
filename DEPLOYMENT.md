@@ -12,6 +12,8 @@ Deploy the Shoothill Conditional Access baseline separately. In particular, comp
 
 Import all ten templates from `TJKANZLER/CIPPStandards`. They arrive with the placeholder target `Template Tenant`, empty exclusions, and manual execution enabled. Import alone does not modify tenants.
 
+When a template file later changes in the repository, CIPP's import keeps only the tenant assignment and tenant exclusions of the stored template. A control promoted to `Remediate`, the run-on-schedule setting, and drift alert or auto-remediation settings edited in CIPP are all replaced by the repository version. Keep per-tenant variations in a separate tenant-specific template.
+
 The five templates prefixed `SHOOTHILL | Report Only` mirror their five originals. Assign only one version of each tier to a tenant. Use a report-only template when CIPP must assess desired-state deviations without changing tenant configuration. Although the original Enhanced and Drift templates were already report-only, their prefixed copies keep the observation-only suite separately identifiable.
 
 Create the Shoothill tenant groups in CIPP, then map:
@@ -35,6 +37,14 @@ Avoid assigning two versions of the same Shoothill template to one tenant. CIPP 
 5. Resolve expected exceptions in CIPP; do not edit generated JSON per tenant.
 6. Expand to the Core tenant group only after a clean pilot.
 
+Remediation sets each control to the template's value whichever direction that is from the tenant's current setting. Check these Core effects before the first remediation run:
+
+- `DefaultSharingLink` sets the default SharePoint and OneDrive link to specific people with view permission.
+- `TeamsGuestAccess` turns Teams guest access on if the customer has turned it off.
+- `UserSubmissions` enables reporting to Microsoft and clears any custom reporting mailbox addresses already configured.
+- `AuthenticationMethods` targets Microsoft Authenticator at all users, replacing any group-scoped targeting.
+- `AddDMARCToMOERA` only reports. CIPP cannot create the record, so a missing DMARC record on the `onmicrosoft.com` domain has to be added by hand.
+
 ## 4. Pilot Business Premium
 
 Confirm Business Premium or equivalent licences first. Then specifically test:
@@ -54,6 +64,14 @@ Confirm Business Premium or equivalent licences first. Then specifically test:
 - confirm `GuestInvite`'s `adminsGuestInvitersAndAllMembers` value doesn't block a guest-inviting workflow the tenant relies on today.
 
 The named anti-spam policy remains in Enhanced Report-only. Compare it with any Microsoft Standard/Strict preset security policies and existing custom policies before promotion; do not create two competing priority-zero policies.
+
+Before the first Business Premium remediation run, also account for these effects:
+
+- `SafeSendersDisable` clears the Safe Senders list of every mailbox in the tenant on every remediation run. CIPP takes no export and there is no undo, and the control always reports as compliant, so report-only mode gives no preview. Export the junk-email configuration and get customer approval first, or exclude the tenant.
+- `AntiPhishPolicy`, `SafeAttachmentPolicy`, `SafeLinksPolicy` and `MalwareFilterPolicy` each create a new policy with the Shoothill name and a rule at priority 0 covering every accepted domain. They do not adopt an existing policy, so they take precedence over the customer's existing custom policies.
+- `EmptyFilterIPAllowList` empties the connection-filter IP allow list. Check for third-party mail gateways and phishing-simulation senders that rely on it.
+- `intuneRequireMFA` sets the Entra device setting that requires MFA to register or join devices. Microsoft requires that setting to be off once a Conditional Access policy using the Register or join devices user action is enforced, so change this control to `Not required (enforce with Conditional Access)` at the same time as that policy is enforced, not before.
+- `GuestInvite` sets who can invite guests to admins, guest inviters and all members. That widens a tenant currently restricted to admins or to nobody.
 
 Run remediation only after exceptions have an owner, reason, approval, and review date.
 
@@ -97,7 +115,7 @@ Before converting any of the following to `Remediate`, complete the specific val
 - `intuneRestrictUserDeviceJoin` / `intuneRestrictUserDeviceRegistration` — confirm the tenant provisions every device through Autopilot or another admin-driven path; the default value blocks all user-initiated device join and registration.
 - `DisableEWS` — confirm no backup vendor, LOB integration, or Outlook build older than 16.0.19127 depends on Exchange Web Services.
 - `EXODirectSend` — test scan-to-email and multifunction-device mail flows the same way SMTP AUTH is tested before Business Premium rollout.
-- `DefenderCompliancePolicy` — validate Windows device sync with Defender before setting `windowsDeviceBlockedOnMissingPartnerData`; Microsoft forces this on automatically once `ConnectWindows` is enabled, so a device that hasn't synced yet can be blocked.
+- `DefenderCompliancePolicy` — validate Windows device sync with Defender before setting `windowsDeviceBlockedOnMissingPartnerData`; Microsoft forces this on automatically once `ConnectWindows` is enabled, so a device that hasn't synced yet can be blocked. The template sets only the Windows connector options; CIPP treats every option the template leaves out as off, so a tenant with the Android, iOS or macOS connectors enabled reports as non-compliant and would have them switched off by remediation. Set every connector option explicitly before promoting this control.
 
 ## 8. Rollback
 

@@ -1,3 +1,5 @@
+#Requires -Version 7.0
+
 [CmdletBinding()]
 param(
     [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot),
@@ -5,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$RepositoryRoot = (Resolve-Path -LiteralPath $RepositoryRoot).Path
 $templateRoot = Join-Path $RepositoryRoot 'StandardsTemplateV2'
 $errors = [System.Collections.Generic.List[string]]::new()
 $templates = @()
@@ -46,7 +49,7 @@ foreach ($file in $files) {
     if ($inner.GUID -ne $outer.RowKey) {
         $errors.Add("Inner GUID does not match RowKey in $($file.Name).")
     }
-    if (-not $inner.runManually) {
+    if ($inner.runManually -isnot [bool] -or -not $inner.runManually) {
         $errors.Add("Template must import as manual-only: $($file.Name).")
     }
     if (@($inner.tenantFilter).Count -ne 1 -or $inner.tenantFilter[0].value -ne 'Template Tenant') {
@@ -139,11 +142,35 @@ $reportDrift = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL 
 $education = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Education A1-A3 | Security' }
 $reportEducation = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Education A1-A3 | Security' }
 
+# Standards CIPP cannot remediate (catalog disabledFeatures.remediate). A Remediate
+# action on these does nothing at all, so enforcement templates carry them as Report.
+$remediationUnavailable = @('AddDMARCToMOERA')
 foreach ($template in @($core, $business, $education)) {
     foreach ($standard in $template.Inner.standards.PSObject.Properties) {
-        if ($standard.Value.action[0].value -ne 'Remediate') {
-            $errors.Add("Enforcement template standard is not Remediate: $($template.Inner.templateName) / $($standard.Name)")
+        $expectedAction = if ($standard.Name -in $remediationUnavailable) { 'Report' } else { 'Remediate' }
+        if ($standard.Value.action[0].value -ne $expectedAction) {
+            $errors.Add("Enforcement template standard is not $($expectedAction): $($template.Inner.templateName) / $($standard.Name)")
         }
+    }
+}
+
+# Dropdown settings several CIPP standards read only through `.value`. Stored as a bare
+# string they are ignored and CIPP applies its own default instead (organisation-wide
+# sharing links, block instead of limited web access, and a failed OWA check).
+$pinnedOptions = @(
+    @{ Template = $core;     Standard = 'DefaultSharingLink';        Field = 'SharingLinkType';         Value = 'Direct' },
+    @{ Template = $core;     Standard = 'AddDMARCToMOERA';           Field = 'RecordValue';             Value = 'v=DMARC1; p=reject;' },
+    @{ Template = $business; Standard = 'intuneRequireMFA';          Field = 'state';                   Value = 'required' },
+    @{ Template = $enhanced; Standard = 'unmanagedSync';             Field = 'state';                   Value = '1' },
+    @{ Template = $enhanced; Standard = 'OWAAttachmentRestrictions'; Field = 'ConditionalAccessPolicy'; Value = 'ReadOnly' }
+)
+foreach ($pin in $pinnedOptions) {
+    $setting = $pin.Template.Inner.standards.($pin.Standard).($pin.Field)
+    if ($null -eq $setting -or $setting -is [string] -or
+        @($setting.PSObject.Properties.Name) -notcontains 'value' -or
+        @($setting.PSObject.Properties.Name) -notcontains 'label' -or
+        [string]$setting.value -ne $pin.Value) {
+        $errors.Add("$($pin.Standard).$($pin.Field) must be stored as { label, value } with value '$($pin.Value)'.")
     }
 }
 foreach ($standard in $enhanced.Inner.standards.PSObject.Properties) {
@@ -257,7 +284,7 @@ foreach ($template in $templates) {
 }
 
 $authMethods = $core.Inner.standards.AuthenticationMethods
-if ($authMethods.MicrosoftAuthenticatorEnabled -ne $true -or
+if ($authMethods.MicrosoftAuthenticatorEnabled.value -ne $true -or
     $authMethods.MicrosoftAuthenticatorSoftwareOath -ne $true -or
     @($authMethods.PSObject.Properties.Name | Where-Object { $_ -notin @('action', 'MicrosoftAuthenticatorEnabled', 'MicrosoftAuthenticatorSoftwareOath') }).Count -gt 0) {
     $errors.Add('AuthenticationMethods must remain limited to the non-overlapping Microsoft Authenticator check.')
@@ -300,6 +327,14 @@ if ($CippStandardsCatalogPath) {
                         }
                     }
 
+                    if ($catalogById[$standard.Name].disabledFeatures.remediate -eq $true -and
+                        @($standard.Value.action.value) -contains 'Remediate') {
+                        $errors.Add("CIPP cannot remediate $($standard.Name); $($template.Inner.templateName) must use Report for it.")
+                    }
+                    if ($catalogById[$standard.Name].disabledFeatures.remediate -eq $true -and $standard.Name -notin $remediationUnavailable) {
+                        $errors.Add("$($standard.Name) has remediation disabled in the CIPP catalog but is missing from the remediationUnavailable list.")
+                    }
+
                     foreach ($component in @($catalogById[$standard.Name].addedComponent)) {
                         if (-not $component.name) { continue }
                         $fieldName = ($component.name -split '\.')[-1]
@@ -312,6 +347,16 @@ if ($CippStandardsCatalogPath) {
                         if ($null -eq $configuredProperty -or $optionItems.Count -eq 0) { continue }
 
                         $configuredValue = $configuredProperty.Value
+                        # CIPP's editor saves a single-choice autoComplete as { label, value } and
+                        # several standards read only `.value`, so a bare value is a defect.
+                        if ($component.type -eq 'autoComplete' -and $component.multiple -ne $true) {
+                            $shape = @($configuredValue.PSObject.Properties.Name)
+                            if ($configuredValue -is [string] -or $configuredValue -is [bool] -or
+                                $shape -notcontains 'value' -or $shape -notcontains 'label') {
+                                $errors.Add("$($standard.Name).$fieldName in $($template.Inner.templateName) must be stored as { label, value }, the shape CIPP's editor saves; some standards ignore a bare value.")
+                                continue
+                            }
+                        }
                         if ($configuredValue.PSObject.Properties.Name -contains 'value') {
                             $configuredValue = $configuredValue.value
                         }
@@ -332,7 +377,11 @@ if ($CippStandardsCatalogPath) {
 }
 
 if ($errors.Count -gt 0) {
-    $errors | ForEach-Object { Write-Error $_ }
+    # Write-Error would stop at the first message under ErrorActionPreference = Stop.
+    foreach ($message in $errors) {
+        [Console]::Error.WriteLine("ERROR: $message")
+    }
+    [Console]::Error.WriteLine("FAIL: $($errors.Count) error(s).")
     exit 1
 }
 

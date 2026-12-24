@@ -1,3 +1,5 @@
+#Requires -Version 7.0
+
 [CmdletBinding()]
 param(
     [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot)
@@ -9,7 +11,7 @@ New-Item -ItemType Directory -Path $templateRoot -Force | Out-Null
 
 # Bump this to the release date whenever CHANGELOG.md gets a new entry that
 # touches template content; it becomes every template's updatedAt.
-$UpdatedAt = '2026-07-31T00:00:00.000Z'
+$UpdatedAt = '2026-12-24T00:00:00.000Z'
 
 # Fixed per-batch authoring dates. Unlike $UpdatedAt above, these must NOT move
 # on later releases: they record when each template group was actually first
@@ -17,6 +19,17 @@ $UpdatedAt = '2026-07-31T00:00:00.000Z'
 # unrelated future run.
 $ReportOnlySuiteCreatedAt = '2026-07-23T00:00:00.000Z'
 $EducationCreatedAt = '2026-07-31T00:00:00.000Z'
+
+# CIPP stores a single-choice dropdown as { label, value } and most standards read
+# only `.value`. A bare string is ignored by several of them and silently replaced by
+# CIPP's own default, so every dropdown value in $definitions goes through this.
+function New-Option {
+    param(
+        [Parameter(Mandatory, Position = 0)][string]$Label,
+        [Parameter(Mandatory, Position = 1)]$Value
+    )
+    return [ordered]@{ label = $Label; value = $Value }
+}
 
 function New-StandardEntry {
     param(
@@ -49,7 +62,10 @@ function New-StandardsMap {
         if (-not $definitions.Contains($name)) {
             throw "No settings definition exists for standard '$name'."
         }
-        $map[$name] = New-StandardEntry -Action $Action -Settings $definitions[$name] -Drift:$Drift
+        # CIPP cannot remediate these standards at all, so a Remediate action would make
+        # them do nothing. They are always emitted as Report, even in enforcement templates.
+        $effectiveAction = if ($name -in $remediationUnavailable) { 'Report' } else { $Action }
+        $map[$name] = New-StandardEntry -Action $effectiveAction -Settings $definitions[$name] -Drift:$Drift
     }
     return $map
 }
@@ -93,7 +109,9 @@ function Write-StandardsTemplate {
 }
 
 # Values are pinned to the field names and option values in CIPP's current
-# Config/standards.json catalog. Empty maps represent standards without inputs.
+# backend/Config/standards.json catalog. Empty maps represent standards without inputs.
+# Single-choice dropdowns (catalog type "autoComplete") must use New-Option: CIPP reads
+# `.value` from them, and a bare string is silently replaced by CIPP's own default.
 $definitions = [ordered]@{
     AuditLog                              = [ordered]@{}
     FormsPhishingProtection              = [ordered]@{}
@@ -102,13 +120,13 @@ $definitions = [ordered]@{
     laps                                  = [ordered]@{}
     PasswordExpireDisabled               = [ordered]@{}
     EnableFIDO2                           = [ordered]@{}
-    TAP                                   = [ordered]@{ config = 'true' }
+    TAP                                   = [ordered]@{ config = (New-Option 'Only Once' 'true') }
     PWdisplayAppInformationRequiredState  = [ordered]@{}
     DisableTenantCreation                 = [ordered]@{}
     DisableAppCreation                    = [ordered]@{}
     AuthMethodsSettings                   = [ordered]@{
-        ReportSuspiciousActivity = 'enabled'
-        SystemCredential         = 'enabled'
+        ReportSuspiciousActivity = (New-Option 'Enabled' 'enabled')
+        SystemCredential         = (New-Option 'Enabled' 'enabled')
     }
     AuthMethodsPolicyMigration            = [ordered]@{}
     # AuthenticationMethods can configure ten auth methods (FIDO2, TAP, SMS, Voice,
@@ -121,26 +139,26 @@ $definitions = [ordered]@{
     # tenant-wide, which conflicts with the Shoothill Conditional Access baseline
     # (see the Disablex509Certificate rationale in README.md).
     AuthenticationMethods                 = [ordered]@{
-        MicrosoftAuthenticatorEnabled      = $true
+        MicrosoftAuthenticatorEnabled      = (New-Option 'Enabled' $true)
         MicrosoftAuthenticatorSoftwareOath = $true
     }
     EnableMailboxAuditing                 = [ordered]@{}
     EnableMailTips                        = [ordered]@{ MailTipsLargeAudienceThreshold = 25 }
-    SpoofWarn                             = [ordered]@{ state = 'enabled'; AllowListAdd = @() }
+    SpoofWarn                             = [ordered]@{ state = (New-Option 'Enabled' 'enabled'); AllowListAdd = @() }
     AddDKIM                               = [ordered]@{}
     RotateDKIM                            = [ordered]@{}
-    AddDMARCToMOERA                       = [ordered]@{ RecordValue = 'v=DMARC1; p=reject;' }
+    AddDMARCToMOERA                       = [ordered]@{ RecordValue = (New-Option 'v=DMARC1; p=reject; (recommended)' 'v=DMARC1; p=reject;') }
     DisableTNEF                           = [ordered]@{}
-    GlobalQuarantineNotifications         = [ordered]@{ NotificationInterval = '1.00:00:00' }
-    UserSubmissions                       = [ordered]@{ state = 'enable'; email = '' }
+    GlobalQuarantineNotifications         = [ordered]@{ NotificationInterval = (New-Option '1 day/Daily' '1.00:00:00') }
+    UserSubmissions                       = [ordered]@{ state = (New-Option 'Enabled' 'enable'); email = '' }
     LegacyEmailReportAddins               = [ordered]@{}
     TeamsZAP                              = [ordered]@{}
-    TeamsMeetingVerification              = [ordered]@{ CaptchaVerificationForMeetingJoin = 'AnonymousUsersAndUntrustedOrganizations' }
+    TeamsMeetingVerification              = [ordered]@{ CaptchaVerificationForMeetingJoin = (New-Option 'Anonymous Users and Untrusted Organizations' 'AnonymousUsersAndUntrustedOrganizations') }
     TeamsGuestAccess                      = [ordered]@{ AllowGuestUser = $true }
     TeamsDisableResourceAccounts          = [ordered]@{}
     SPDisallowInfectedFiles               = [ordered]@{}
     SPAzureB2B                            = [ordered]@{}
-    DefaultSharingLink                    = [ordered]@{ SharingLinkType = 'Direct' }
+    DefaultSharingLink                    = [ordered]@{ SharingLinkType = (New-Option 'Direct - Only the people the user specifies' 'Direct') }
     DisableAdditionalStorageProviders     = [ordered]@{}
     SPDisableStoreAccess                  = [ordered]@{}
     SPOVersionControl                     = [ordered]@{ EnableAutoTrim = $true; ApplyToExistingSites = $false }
@@ -152,7 +170,7 @@ $definitions = [ordered]@{
         RecipientLimitExternalPerHour = 400
         RecipientLimitInternalPerHour = 800
         RecipientLimitPerDay          = 800
-        ActionWhenThresholdReached    = 'BlockUser'
+        ActionWhenThresholdReached    = (New-Option 'Block User' 'BlockUser')
     }
     SafeSendersDisable                    = [ordered]@{}
     DisableSharedMailbox                  = [ordered]@{}
@@ -160,9 +178,9 @@ $definitions = [ordered]@{
     DisableSharePointLegacyAuth           = [ordered]@{}
     SPExternalUserExpiration              = [ordered]@{ Days = 60 }
     SPEmailAttestation                    = [ordered]@{ Days = 15 }
-    intuneRequireMFA                      = [ordered]@{}
+    intuneRequireMFA                      = [ordered]@{ state = (New-Option 'Required' 'required') }
     intuneDeviceReg                       = [ordered]@{ max = 20 }
-    IntuneComplianceSettings              = [ordered]@{ secureByDefault = 'true'; deviceComplianceCheckinThresholdDays = 30 }
+    IntuneComplianceSettings              = [ordered]@{ secureByDefault = (New-Option 'Non-Compliant' 'true'); deviceComplianceCheckinThresholdDays = 30 }
     EnableAppConsentRequests              = [ordered]@{
         ReviewerRoles = @([ordered]@{
             label = 'Cloud Application Administrator'
@@ -209,15 +227,15 @@ $definitions = [ordered]@{
     SpamFilterPolicy                     = [ordered]@{
         name                                  = 'Shoothill Default Anti-Spam Policy'
         BulkThreshold                         = 6
-        SpamAction                            = 'MoveToJmf'
-        SpamQuarantineTag                     = 'AdminOnlyAccessPolicy'
-        HighConfidenceSpamAction              = 'Quarantine'
-        HighConfidenceSpamQuarantineTag       = 'AdminOnlyAccessPolicy'
-        BulkSpamAction                        = 'MoveToJmf'
-        BulkQuarantineTag                     = 'AdminOnlyAccessPolicy'
-        PhishSpamAction                       = 'Quarantine'
-        PhishQuarantineTag                    = 'AdminOnlyAccessPolicy'
-        HighConfidencePhishQuarantineTag      = 'AdminOnlyAccessPolicy'
+        SpamAction                            = (New-Option 'Move message to Junk Email folder' 'MoveToJmf')
+        SpamQuarantineTag                     = (New-Option 'AdminOnlyAccessPolicy' 'AdminOnlyAccessPolicy')
+        HighConfidenceSpamAction              = (New-Option 'Quarantine the message' 'Quarantine')
+        HighConfidenceSpamQuarantineTag       = (New-Option 'AdminOnlyAccessPolicy' 'AdminOnlyAccessPolicy')
+        BulkSpamAction                        = (New-Option 'Move message to Junk Email folder' 'MoveToJmf')
+        BulkQuarantineTag                     = (New-Option 'AdminOnlyAccessPolicy' 'AdminOnlyAccessPolicy')
+        PhishSpamAction                       = (New-Option 'Quarantine the message' 'Quarantine')
+        PhishQuarantineTag                    = (New-Option 'AdminOnlyAccessPolicy' 'AdminOnlyAccessPolicy')
+        HighConfidencePhishQuarantineTag      = (New-Option 'AdminOnlyAccessPolicy' 'AdminOnlyAccessPolicy')
         IncreaseScoreWithImageLinks           = $false
         IncreaseScoreWithBizOrInfoUrls        = $false
         MarkAsSpamFramesInHtml                = $false
@@ -241,15 +259,15 @@ $definitions = [ordered]@{
         EnableBannedPasswordCheckOnPremises  = $false
         BannedPasswordCheckOnPremisesMode    = 'Audit'
     }
-    ActivityBasedTimeout                  = [ordered]@{ timeout = '12:00:00' }
+    ActivityBasedTimeout                  = [ordered]@{ timeout = (New-Option '12 Hours' '12:00:00') }
     DisableOutlookAddins                  = [ordered]@{}
     EnforcePrivateGroups                  = [ordered]@{ ExcludedGroupNames = @() }
     DisableSMS                            = [ordered]@{}
     DisableVoice                          = [ordered]@{}
     DisableEmail                          = [ordered]@{}
     DisableReshare                        = [ordered]@{}
-    sharingCapability                    = [ordered]@{ Level = 'externalUserSharingOnly' }
-    unmanagedSync                        = [ordered]@{ state = '1' }
+    sharingCapability                    = [ordered]@{ Level = (New-Option 'Users can share with new and existing guests. Guests must sign in or provide a verification code.' 'externalUserSharingOnly') }
+    unmanagedSync                        = [ordered]@{ state = (New-Option 'Allow limited, web-only access' '1') }
     DefaultPlatformRestrictions          = [ordered]@{
         platformAndroidForWorkBlocked = $false
         personalAndroidForWorkBlocked = $true
@@ -263,7 +281,7 @@ $definitions = [ordered]@{
         personalWindowsBlocked        = $true
     }
     StaleEntraDevices                    = [ordered]@{ deviceAgeThreshold = 90; deviceDeleteThreshold = 0 }
-    OWAAttachmentRestrictions            = [ordered]@{ ConditionalAccessPolicy = 'ReadOnly' }
+    OWAAttachmentRestrictions            = [ordered]@{ ConditionalAccessPolicy = (New-Option 'Read Only (View/Edit via Office Online, no download)' 'ReadOnly') }
 
     SPDisableCustomScripts               = [ordered]@{}
     DisableExchangeOnlinePowerShell      = [ordered]@{}
@@ -271,15 +289,19 @@ $definitions = [ordered]@{
 
     intuneDeviceRegLocalAdmins           = [ordered]@{ disableRegisteringUsers = $true; enableGlobalAdmins = $true }
     DisableSelfServiceLicenses           = [ordered]@{ Exclusions = ''; DisableTrials = $true }
-    GuestInvite                          = [ordered]@{ allowInvitesFrom = 'adminsGuestInvitersAndAllMembers' }
+    GuestInvite                          = [ordered]@{ allowInvitesFrom = (New-Option 'Admins, Guest inviters and All Members' 'adminsGuestInvitersAndAllMembers') }
     DisableQRCodePin                     = [ordered]@{}
 
-    EXODirectSend                        = [ordered]@{ state = 'disabled' }
+    EXODirectSend                        = [ordered]@{ state = (New-Option 'Disabled' 'disabled') }
     DefenderCompliancePolicy             = [ordered]@{ ConnectWindows = $true; windowsDeviceBlockedOnMissingPartnerData = $true }
     DisableEWS                           = [ordered]@{}
     intuneRestrictUserDeviceJoin         = [ordered]@{ disableUserDeviceJoin = $true }
     intuneRestrictUserDeviceRegistration = [ordered]@{ disableUserDeviceRegistration = $true }
 }
+
+# Standards whose catalog entry has disabledFeatures.remediate = true. The validator
+# checks this list against the CIPP catalog when one is supplied.
+$remediationUnavailable = @('AddDMARCToMOERA')
 
 $coreNames = @(
     'AuditLog', 'FormsPhishingProtection', 'AnonReportDisable', 'DisableGuestDirectory',

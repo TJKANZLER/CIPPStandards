@@ -33,6 +33,8 @@ All ten imports start unassigned with `Template Tenant` and `runManually: true`.
 - Outbound spam limits are standardized, but the separate outbound-spam notification control remains excluded until Shoothill supplies a real monitored mailbox; the templates never embed a guessed address.
 - Safe Documents is not placed in the Business Premium template because Microsoft does not include it in Defender for Office 365 Plan 1 or Plan 2. It appears only in the enhanced review template.
 - Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository. CIPP assigns local template identifiers during community import, so this repository does not guess a non-portable `ConditionalAccessTemplate` RowKey.
+- Every single-choice dropdown setting is stored as `{ label, value }`, the shape CIPP's own editor saves. Several CIPP standards read only `.value` and quietly fall back to their own default when given a bare string, so the validator rejects a bare value.
+- `AddDMARCToMOERA` is always `Report`, including in the Core remediation template. CIPP has no remediation for it, so a `Remediate` action would make the control do nothing.
 - `Disablex509Certificate` is intentionally never used: the Shoothill Conditional Access baseline explicitly allows certificate-based authentication as an accepted phishing-resistant MFA method for administrators, and disabling it tenant-wide here would silently break that.
 - `DisableSecurityGroupUsers` is intentionally never used: CIPP's own catalog documents that it also breaks Teams self-service creation for ordinary users, which is too disruptive for a standards suite that otherwise keeps everyday collaboration working.
 - Device-join and device-registration restrictions (`intuneRestrictUserDeviceJoin`, `intuneRestrictUserDeviceRegistration`), Exchange Web Services removal (`DisableEWS`), Direct Send lockdown (`EXODirectSend`), and the Defender for Endpoint compliance connector (`DefenderCompliancePolicy`) stay in the Enhanced Report-only tier rather than Business Premium: each has a documented way to break a normal workflow (self-service device provisioning, legacy backup/add-in tooling, scan-to-email, or Microsoft's forced device-block coupling) that needs per-tenant validation first.
@@ -74,23 +76,25 @@ This keeps one centrally maintained standard while still giving every customer a
 - `Shoothill - Managed - Enhanced Approved`
 - `Shoothill - Managed - Standards Exceptions`
 
-These are operational names, not embedded IDs. Create or map them in CIPP, then replace `Template Tenant` in the imported templates. Tenant-specific exclusions stay in CIPP and are preserved when a community template is updated.
+These are operational names, not embedded IDs. Create or map them in CIPP, then replace `Template Tenant` in the imported templates. Tenant assignment and tenant exclusions stay in CIPP and are preserved when a community template is updated. Nothing else is: when a template file changes in this repository, CIPP's import replaces the rest of the stored template, including any control switched between `Report` and `Remediate`, the run-on-schedule setting, and drift alert or auto-remediation settings changed in CIPP. Make those changes here, or in a separate tenant-specific template, not by editing an imported template in CIPP.
 
 ## Validate or regenerate
 
-PowerShell 7 is recommended:
+PowerShell 7 is required:
 
 ```powershell
 ./tools/New-ShoothillStandards.ps1
 ./tools/Test-ShoothillStandards.ps1
 ```
 
-To validate every referenced control and field against a current CIPP checkout:
+To validate every referenced control, field, dropdown shape, and unavailable remediation against a current CIPP checkout (the catalog is `backend/Config/standards.json` in `CyberDrain/CIPP`):
 
 ```powershell
 ./tools/Test-ShoothillStandards.ps1 `
-  -CippStandardsCatalogPath C:\path\to\CIPP-API\Config\standards.json
+  -CippStandardsCatalogPath /path/to/CIPP/backend/Config/standards.json
 ```
+
+Run the catalog check before every release. The validator prints every error it finds and exits non-zero.
 
 See [STANDARDS-MATRIX.md](STANDARDS-MATRIX.md) for coverage and [DEPLOYMENT.md](DEPLOYMENT.md) for the rollout and drift workflow.
 
@@ -100,7 +104,7 @@ See [STANDARDS-MATRIX.md](STANDARDS-MATRIX.md) for coverage and [DEPLOYMENT.md](
 - [CIPP Standards and Drift](https://docs.cipp.app/user-documentation/tenant/standards)
 - [CIPP Standards vs Drift](https://docs.cipp.app/troubleshooting/frequently-asked-questions/standards-v-drift)
 - [CyberDrain CIPP templates](https://github.com/CyberDrain/CIPP-Templates)
-- [CIPP API standards catalog](https://github.com/KelvinTegelaar/CIPP-API/blob/master/Config/standards.json)
+- [CIPP standards catalog](https://github.com/CyberDrain/CIPP/blob/main/backend/Config/standards.json)
 - [Microsoft 365 Business Premium security best practices](https://learn.microsoft.com/en-us/microsoft-365/admin/security-and-compliance/m365b-security-best-practices)
 - [Microsoft 365 Education service description](https://learn.microsoft.com/en-us/office365/servicedescriptions/office-365-platform-service-description/microsoft-365-education)
 - [Office 365 Education service description](https://learn.microsoft.com/en-us/office365/servicedescriptions/office-365-platform-service-description/office-365-education)
