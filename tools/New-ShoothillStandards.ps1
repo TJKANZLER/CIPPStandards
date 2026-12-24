@@ -62,8 +62,8 @@ function New-StandardsMap {
         if (-not $definitions.Contains($name)) {
             throw "No settings definition exists for standard '$name'."
         }
-        # CIPP cannot remediate these standards at all, so a Remediate action would make
-        # them do nothing. They are always emitted as Report, even in enforcement templates.
+        # CIPP cannot remediate these standards at all, so Remediate could only ever report.
+        # They are always emitted as Report, even in enforcement templates.
         $effectiveAction = if ($name -in $remediationUnavailable) { 'Report' } else { $Action }
         $map[$name] = New-StandardEntry -Action $effectiveAction -Settings $definitions[$name] -Drift:$Drift
     }

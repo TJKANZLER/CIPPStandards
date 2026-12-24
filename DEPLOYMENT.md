@@ -1,6 +1,8 @@
-# Shoothill deployment and drift runbook
+# How to deploy
 
-## 1. Prepare
+These steps use the menu and button names in CIPP 11.6. Nothing here changes a tenant until a template containing `Remediate` controls is run against it.
+
+## Before you start
 
 Before assignment, record the tenant's licences, accepted domains, current forwarding use, SMTP AUTH dependencies, app-consent process, shared/resource mailbox sign-in state, guest-sharing requirements, Intune enrolment model, third-party storage integrations, and the Billing Administrator GDAP role needed for `DisableSelfServiceLicenses`.
 
@@ -8,13 +10,27 @@ Also identify the monitored security mailbox that should eventually receive outb
 
 Deploy the Shoothill Conditional Access baseline separately. In particular, complete emergency-access testing, MFA registration, Conditional Access report-only analysis, and GDAP/CIPP service-provider exclusions before enforcing authentication changes.
 
-## 2. Import safely
+## 1. Get the templates into CIPP
 
-Import all ten templates from `TJKANZLER/CIPPStandards`. They arrive with the placeholder target `Template Tenant`, empty exclusions, and manual execution enabled. Import alone does not modify tenants.
+The repository must be registered as a template source. To add it, open **Tools → Catalog**, select **Add Source**, and enter `TJKANZLER/CIPPStandards`.
 
-When a template file later changes in the repository, CIPP's import keeps only the tenant assignment and tenant exclusions of the stored template. A control promoted to `Remediate`, the run-on-schedule setting, and drift alert or auto-remediation settings edited in CIPP are all replaced by the repository version. Keep per-tenant variations in a separate tenant-specific template.
+Then use one of these, not both:
 
-The five templates prefixed `SHOOTHILL | Report Only` mirror their five originals. Assign only one version of each tier to a tenant. Use a report-only template when CIPP must assess desired-state deviations without changing tenant configuration. Although the original Enhanced and Drift templates were already report-only, their prefixed copies keep the observation-only suite separately identifiable.
+- **Keep them in step automatically.** Open **Tools → Template Library**, choose the repository under **Community Repository**, leave the branch as `main`, and select **Submit**. CIPP imports all ten templates and re-imports them every seven days.
+- **Import once.** Open **Tools → Catalog**, open the source, tick the templates, and select **Import Selected**.
+
+All ten arrive assigned to the placeholder `Template Tenant`, with no exclusions, and set to run manually. Importing changes no tenant.
+
+When a template file later changes in the repository, CIPP's import keeps only the tenant assignment and tenant exclusions of the stored template. A control promoted to `Remediate`, the schedule setting, and drift alert or auto-remediation settings edited in CIPP are all replaced by the repository version. To keep a variation for one tenant, use **Clone & Edit Template** on the Standards **Templates** page.
+
+## 2. Assign a template to a tenant
+
+On the Standards **Templates** page, for each template the tenant needs:
+
+1. Select **Edit Template**.
+2. Under **Included Tenants**, pick the tenant or tenant group. This replaces `Template Tenant`.
+3. Leave **Do not run on schedule** on until the tenant has been checked and piloted.
+4. Select **Save Template**.
 
 Create the Shoothill tenant groups in CIPP, then map:
 
@@ -28,11 +44,19 @@ Create the Shoothill tenant groups in CIPP, then map:
 
 Avoid assigning two versions of the same Shoothill template to one tenant. CIPP gives more specific tenant targeting precedence and uses the newer template when specificity is equal, which can hide accidental duplicates.
 
-## 3. Pilot Core
+## 3. Check a tenant without changing it
 
-1. Select one internal or low-complexity tenant.
-2. Run the Core template manually.
-3. Review the CIPP standards result and service health.
+1. Assign `SHOOTHILL | Report Only | Core | M365 Foundation` to the tenant, plus the report-only Business Premium or Education template that matches its licences.
+2. On the Standards **Templates** page, select **Run Template Now** on each one and pick the tenant.
+3. When the run has finished, select **View Tenant Report** to see each control's current value against the expected one.
+
+Report-only templates never change a tenant. Agree what to do about each difference before applying anything.
+
+## 4. Apply Core
+
+1. Start with one internal or low-complexity tenant.
+2. Move the tenant from the report-only Core template to `SHOOTHILL | Core | M365 Foundation`, then select **Run Template Now**.
+3. Review the result in **View Tenant Report** and check service health.
 4. Validate guest access, Forms, mail tips, external-mail marking, quarantine notifications, Outlook's built-in Report button, DKIM status, Teams meetings/resource accounts, and SharePoint sharing/version control.
 5. Resolve expected exceptions in CIPP; do not edit generated JSON per tenant.
 6. Expand to the Core tenant group only after a clean pilot.
@@ -45,7 +69,7 @@ Remediation sets each control to the template's value whichever direction that i
 - `AuthenticationMethods` targets Microsoft Authenticator at all users, replacing any group-scoped targeting.
 - `AddDMARCToMOERA` only reports. CIPP cannot create the record, so a missing DMARC record on the `onmicrosoft.com` domain has to be added by hand.
 
-## 4. Pilot Business Premium
+## 5. Apply Business Premium
 
 Confirm Business Premium or equivalent licences first. Then specifically test:
 
@@ -74,7 +98,7 @@ Before the first Business Premium remediation run, also account for these effect
 
 Run remediation only after exceptions have an owner, reason, approval, and review date.
 
-## 5. Pilot Education A1-A3
+## 6. Apply Education A1-A3
 
 Use the Education security layer instead of Business Premium for mixed Office 365 A1 and Microsoft 365 A3 tenants. Start with the report-only copy and validate:
 
@@ -90,7 +114,13 @@ Use the Education security layer instead of Business Premium for mixed Office 36
 
 Do not add Defender for Office 365 or tenant-wide Intune controls unless every benefiting user has appropriate licensing. Resource-mailbox sign-in is excluded so Teams Rooms and other service accounts are not disabled. `SafeSendersDisable` is excluded because its report action does not inventory existing entries while remediation clears every mailbox list. `DisableQRCodePin` is excluded because Microsoft supports QR Code authentication for qualifying Education users and shared devices; apply either control separately only after customer approval and a documented rollback/export plan.
 
-## 6. Enable drift
+## 7. Keep it applied
+
+A template set to run manually is applied once each time someone runs it. To have CIPP re-check and re-apply it every twelve hours, select **Set Schedule** on the Standards **Templates** page. Do this only after the tenant's pilot is clean, because a scheduled `Remediate` control reverts any later manual change to that setting.
+
+A template update from this repository sets the template back to manual, so check the **Run Manually** column after each release.
+
+## 8. Enable drift
 
 CIPP supports one drift template per tenant. The repository's current drift template is built from Core plus all Business Premium controls, so assign `SHOOTHILL | Drift | Managed Tenant` only after the Core and Business Premium desired state has been accepted. Do not assign either current drift template to an Education tenant. Use the report-only Education standards results for recurring review until a dedicated Education drift template is designed and validated.
 
@@ -103,7 +133,7 @@ Keep all drift entries in `Report` with `autoRemediate: false` for an initial 30
 
 After burn-in, Shoothill may enable auto-remediation for a small allow-list of low-risk, well-tested controls. Do not automatically remediate authentication methods, app consent, forwarding, sharing, device enrolment, or Defender policy settings without a change-control decision.
 
-## 7. Enhanced hardening
+## 9. Enhanced hardening
 
 The Enhanced template is evidence gathering, not a universal service baseline. Obtain explicit customer approval before changing any action from `Report` to `Remediate`. Coordinate unmanaged-device restrictions with Conditional Access so a customer is not unintentionally blocked on both the identity and SharePoint control planes.
 
@@ -116,7 +146,7 @@ Before converting any of the following to `Remediate`, complete the specific val
 - `EXODirectSend` — test scan-to-email and multifunction-device mail flows the same way SMTP AUTH is tested before Business Premium rollout.
 - `DefenderCompliancePolicy` — validate Windows device sync with Defender before setting `windowsDeviceBlockedOnMissingPartnerData`; Microsoft forces this on automatically once `ConnectWindows` is enabled, so a device that hasn't synced yet can be blocked. The template sets only the Windows connector options; CIPP treats every option the template leaves out as off, so a tenant with the Android, iOS or macOS connectors enabled reports as non-compliant and would have them switched off by remediation. Set every connector option explicitly before promoting this control.
 
-## 8. Rollback
+## 10. Roll back
 
 CIPP standards are desired-state enforcement, not transactional deployments. Before each rollout, export the affected workload configuration or record it in the change ticket. If a standard causes an incident:
 
@@ -126,7 +156,7 @@ CIPP standards are desired-state enforcement, not transactional deployments. Bef
 4. document the exception and review date;
 5. update the central template only when the change is valid for the whole Shoothill tier.
 
-## 9. Tenant-specific reporting
+## 11. Report per tenant
 
 Use the same centrally maintained templates for every tenant, but generate and review results tenant by tenant. A useful customer report should include:
 

@@ -6,10 +6,11 @@ Fixes from a full review against CIPP 11.6.1 (`CyberDrain/CIPP` `16b0a7d`).
 
 - Fixed three settings CIPP was ignoring because they were stored as bare strings. `DefaultSharingLink` was applying organisation-wide links instead of specific people, `unmanagedSync` was evaluating block instead of limited web-only access, and `OWAAttachmentRestrictions` failed on every run.
 - Stored every single-choice dropdown setting as `{ label, value }`, the shape CIPP's editor saves, and added the `state` field CIPP now requires on `intuneRequireMFA`.
-- Changed `AddDMARCToMOERA` to `Report` in the Core remediation template, because CIPP cannot remediate it and a `Remediate` action made it do nothing.
+- Changed `AddDMARCToMOERA` to `Report` in the Core remediation template, because CIPP cannot remediate it, so `Remediate` could only ever report.
 - Validator: prints every error instead of stopping at the first, accepts a relative repository root, checks dropdown shape and unavailable remediation against the CIPP catalog, pins the three fixed settings without a catalog, and requires `runManually` to be a real boolean.
 - Documented what a template update from this repository overwrites in CIPP, and the tenant effects of the Core and Business Premium remediation runs that the pilot checklists did not mention.
 - Corrected the CIPP catalog location and stated that PowerShell 7 is required.
+- Tidied the documentation: the README is now a short overview with the deployment steps, `DEPLOYMENT.md` uses the menu and button names in CIPP 11.6, and the design decisions and exclusions moved into `STANDARDS-MATRIX.md`. `SOURCE-MAPPING.md` is removed.
 - Removed `SafeSendersDisable` from Business Premium and both drift templates (Business Premium is now 23 controls, drift 39). Remediation clears every mailbox's Safe Senders list with no export or undo, and its report result is always compliant. The validator now rejects it in any template.
 
 ## 1.3.0 — 2026-07-31

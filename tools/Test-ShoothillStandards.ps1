@@ -142,8 +142,8 @@ $reportDrift = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL 
 $education = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Education A1-A3 | Security' }
 $reportEducation = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Report Only | Education A1-A3 | Security' }
 
-# Standards CIPP cannot remediate (catalog disabledFeatures.remediate). A Remediate
-# action on these does nothing at all, so enforcement templates carry them as Report.
+# Standards CIPP cannot remediate (catalog disabledFeatures.remediate). Remediate could
+# only ever report on these, so enforcement templates carry them as Report.
 $remediationUnavailable = @('AddDMARCToMOERA')
 foreach ($template in @($core, $business, $education)) {
     foreach ($standard in $template.Inner.standards.PSObject.Properties) {

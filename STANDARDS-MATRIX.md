@@ -72,3 +72,37 @@ The drift template contains all 23 Business Premium controls and the following 1
 This keeps each drift template within CIPP's 40-control recommendation. All Business Premium controls take priority in drift because that tier owns the highest-risk mail, app-consent, Defender, Intune, and external-collaboration settings. Lower-signal Core controls, including Teams meeting CAPTCHA and SharePoint B2B integration, remain checked by the full Core template but are omitted from drift to preserve the cap.
 
 The current drift pair is Business Premium-specific and must not be assigned to Education tenants. Until a dedicated Education drift design exists, recurring Education review uses the report-only Education standards template.
+
+## Design decisions
+
+- Business Premium is the default security tier because it provides Entra ID P1, Intune, and Defender for Office 365 Plan 1 capabilities used by the templates.
+- Education A1-A3 is a mutually exclusive security-layer alternative for mixed Education tenants. It uses Exchange Online Protection and baseline tenant controls, and deliberately excludes Defender for Office 365, tenant-wide Intune enforcement, resource-mailbox sign-in changes, blind Safe Senders clearing, and QR Code authentication changes.
+- Guest access remains available for normal Teams and SharePoint project collaboration, but directory visibility, sharing-link defaults, guest expiry, reauthentication, and infected-file handling are controlled.
+- Disruptive choices such as disabling SMS/voice/email authentication, blocking personal-device enrolment, restricting unmanaged sync, forcing private groups, and limiting external sharing remain report-only.
+- Drift begins in observation mode. `autoRemediate` is explicitly `false` for every drift control, preventing an unexpected tenant change during the burn-in period.
+- Authentication methods stay cleanly split: the Core tier checks Microsoft Authenticator, FIDO2, TAP, system-preferred MFA, and prompt hardening, while disruptive removal of SMS, voice, and email remains in Enhanced.
+- The anti-spam policy remains Enhanced Report-only because a named custom policy can overlap a tenant's existing Standard/Strict preset security policies.
+- Outbound spam limits are standardized, but the separate outbound-spam notification control remains excluded until Shoothill supplies a real monitored mailbox; the templates never embed a guessed address.
+- Safe Documents is not placed in the Business Premium template because Microsoft does not include it in Defender for Office 365 Plan 1 or Plan 2. It appears only in the enhanced review template.
+- Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository. CIPP assigns local template identifiers during community import, so this repository does not guess a non-portable `ConditionalAccessTemplate` RowKey.
+- Every single-choice dropdown setting is stored as `{ label, value }`, the shape CIPP's own editor saves. Several CIPP standards read only `.value` and quietly fall back to their own default when given a bare string, so the validator rejects a bare value.
+- `AddDMARCToMOERA` is always `Report`, including in the Core remediation template. CIPP has no remediation for it, so `Remediate` could only ever report.
+- `SafeSendersDisable` is intentionally never used: remediation clears the Safe Senders list of every mailbox on every run with no export or undo, and CIPP's report result for it is always compliant, so it cannot be previewed or monitored.
+- `Disablex509Certificate` is intentionally never used: the Shoothill Conditional Access baseline explicitly allows certificate-based authentication as an accepted phishing-resistant MFA method for administrators, and disabling it tenant-wide here would silently break that.
+- `DisableSecurityGroupUsers` is intentionally never used: CIPP's own catalog documents that it also breaks Teams self-service creation for ordinary users, which is too disruptive for a standards suite that otherwise keeps everyday collaboration working.
+- Device-join and device-registration restrictions (`intuneRestrictUserDeviceJoin`, `intuneRestrictUserDeviceRegistration`), Exchange Web Services removal (`DisableEWS`), Direct Send lockdown (`EXODirectSend`), and the Defender for Endpoint compliance connector (`DefenderCompliancePolicy`) stay in the Enhanced Report-only tier rather than Business Premium: each has a documented way to break a normal workflow (self-service device provisioning, legacy backup/add-in tooling, scan-to-email, or Microsoft's forced device-block coupling) that needs per-tenant validation first.
+
+## Left out on purpose
+
+- Security Defaults and per-user MFA because Shoothill uses Conditional Access.
+- P2 user/sign-in risk standards because the Shoothill CA baseline owns those policies and Business Premium does not include Entra ID P2.
+- Automatic guest deletion because project retention and legal requirements vary by customer.
+- Tenant-wide guest disablement because Shoothill customers commonly use Teams and SharePoint B2B collaboration.
+- Anonymous-link and unmanaged-device blocking because customer collaboration and BYOD models differ.
+- Custom password lists, allowed domains, IP ranges, app IDs, contacts, branding, and Autopilot profiles because those are tenant data.
+- Automatic stale-device deletion; the enhanced template disables after 90 days but sets deletion to `0`.
+- Defender for Office 365 and tenant-wide Intune controls from the Education A1-A3 tier because mixed A1/A3 assignment does not license every affected user for those benefits.
+- Resource-mailbox sign-in enforcement from the Education A1-A3 tier because Education tenants can contain licensed Teams Rooms and other interactive service accounts.
+- `DisableQRCodePin` from the Education A1-A3 tier because Microsoft supports QR Code authentication for qualifying Education users and shared devices. Disable it separately only where the customer has confirmed that workflow is not required.
+- The existing drift templates from Education assignments because their 39 controls are explicitly composed from Core and Business Premium, including licence-gated and Education-excluded controls. Education uses its report-only standards template until a dedicated drift template exists.
+- `DisableM365GroupUsers` for the same reason as `DisableSecurityGroupUsers`; it can be reconsidered individually if a customer wants that trade-off.
