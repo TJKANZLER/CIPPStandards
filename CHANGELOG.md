@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.2 — 2026-12-24
+
+Documentation only: four statements the review found to be wrong or unsourced. No template changed, so CIPP has nothing to re-import.
+
+- Business Premium disables the QR code PIN sign-in method only. The matrix no longer says it removes "weak MFA methods"; SMS, voice and email removal stay report-only in Enhanced.
+- `DisableExchangeOnlinePowerShell` only spares users with an active Entra role assignment. Administrators who are only eligible in PIM lose Exchange Online PowerShell; the matrix now says so.
+- Corrected why Education leaves out `DisableResourceMailbox`. CIPP never touches licensed accounts such as Teams Rooms; the control blocks sign-in on unlicensed room and equipment accounts.
+- The 40-control ceiling on a drift template is this repository's own. It was described as a CIPP recommendation, which CIPP's documentation does not contain.
+
 ## 1.3.1 — 2026-12-24
 
 Fixes from a full review against CIPP 11.6.1 (`CyberDrain/CIPP` `16b0a7d`).

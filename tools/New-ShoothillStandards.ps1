@@ -350,7 +350,7 @@ $enhancedNames = @(
     'intuneRestrictUserDeviceRegistration', 'OWAAttachmentRestrictions', 'SpamFilterPolicy'
 )
 
-# Keep the single drift template at or below CIPP's 40-standard recommendation. It
+# Keep the single drift template at or below this repository's own 40-standard cap. It
 # tracks the 23 Business Premium controls plus the 16 highest-value core items.
 # Lower-signal Core controls remain owned by the Core template and are intentionally
 # omitted here so every Business Premium security control fits without exceeding 40.

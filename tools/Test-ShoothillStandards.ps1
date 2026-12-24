@@ -61,7 +61,7 @@ foreach ($file in $files) {
 
     $standardCount = @($inner.standards.PSObject.Properties).Count
     if ($standardCount -gt 40) {
-        $errors.Add("$($file.Name) has $standardCount standards; CIPP recommends no more than 40.")
+        $errors.Add("$($file.Name) has $standardCount standards; this repository caps a template at 40.")
     }
 
     foreach ($standard in $inner.standards.PSObject.Properties) {

@@ -112,7 +112,7 @@ Use the Education security layer instead of Business Premium for mixed Office 36
 - whether mailbox Safe Senders lists need separate review after exporting the existing junk-email configuration;
 - whether the customer wants QR Code authentication enabled for shared-device or classroom workflows.
 
-Do not add Defender for Office 365 or tenant-wide Intune controls unless every benefiting user has appropriate licensing. Resource-mailbox sign-in is excluded so Teams Rooms and other service accounts are not disabled. `SafeSendersDisable` is excluded because its report action does not inventory existing entries while remediation clears every mailbox list. `DisableQRCodePin` is excluded because Microsoft supports QR Code authentication for qualifying Education users and shared devices; apply either control separately only after customer approval and a documented rollback/export plan.
+Do not add Defender for Office 365 or tenant-wide Intune controls unless every benefiting user has appropriate licensing. `DisableResourceMailbox` is excluded because it blocks sign-in on every unlicensed room and equipment mailbox account, and a school may sign in to those directly: check before adding it. CIPP leaves licensed accounts such as Teams Rooms alone. `SafeSendersDisable` is excluded because its report action does not inventory existing entries while remediation clears every mailbox list. `DisableQRCodePin` is excluded because Microsoft supports QR Code authentication for qualifying Education users and shared devices; apply either control separately only after customer approval and a documented rollback/export plan.
 
 ## 7. Keep it applied
 

@@ -9,13 +9,13 @@
 | Exchange | `EnableMailboxAuditing`, `EnableMailTips`, `SpoofWarn`, `AddDKIM`, `RotateDKIM`, `AddDMARCToMOERA`, `DisableTNEF`, `GlobalQuarantineNotifications`, `UserSubmissions`, `LegacyEmailReportAddins` | Auditable mailboxes, visible external mail, domain authentication, daily quarantine notices, and the supported Outlook reporting workflow |
 | Microsoft 365 and Teams | `FormsPhishingProtection`, `TeamsZAP`, `TeamsMeetingVerification`, `TeamsGuestAccess`, `TeamsDisableResourceAccounts` | Protect collaboration while retaining legitimate guest delivery and blocking interactive sign-in on Teams resource accounts |
 | SharePoint | `SPDisallowInfectedFiles`, `SPAzureB2B`, `DefaultSharingLink`, `DisableAdditionalStorageProviders`, `SPDisableStoreAccess`, `SPOVersionControl`, `SPDisableCustomScripts`, `DisableUserSiteCreate` | Signed-in B2B sharing, direct links, malware controls, governed apps/versioning, reduced data egress, and less ungoverned site/script sprawl |
-| Exchange access hygiene | `DisableExchangeOnlinePowerShell` | Removes EXO PowerShell access nobody but admins needs; admin roles are automatically excluded |
+| Exchange access hygiene | `DisableExchangeOnlinePowerShell` | Removes EXO PowerShell access nobody but admins needs. CIPP leaves alone anyone with an active Entra role assignment, direct or through a group. An administrator whose role is only eligible in PIM, and not active when the standard runs, is treated as an ordinary user and loses it |
 
 ## Business Premium security — 23 controls
 
 | Area | CIPP standards | Shoothill intent |
 |---|---|---|
-| Identity and legacy access | `DisableBasicAuthSMTP`, `OauthConsent`, `EnableAppConsentRequests`, `DisableQRCodePin`, `GuestInvite`, `DisableSelfServiceLicenses` | Remove legacy SMTP authentication and weak MFA methods, pair blocked user consent with a Cloud Application Administrator review workflow, narrow who can invite guests, and stop self-service licence/trial sprawl |
+| Identity and legacy access | `DisableBasicAuthSMTP`, `OauthConsent`, `EnableAppConsentRequests`, `DisableQRCodePin`, `GuestInvite`, `DisableSelfServiceLicenses` | Remove legacy SMTP authentication and the QR code PIN sign-in method, pair blocked user consent with a Cloud Application Administrator review workflow, narrow who can invite guests, and stop self-service licence/trial sprawl |
 | Exchange account hygiene | `EXODisableAutoForwarding`, `EXOOutboundSpamLimits`, `DisableSharedMailbox`, `DisableResourceMailbox` | Reduce exfiltration and persistence paths, contain compromised senders, and disable sign-in for non-user mailboxes |
 | SharePoint guest lifecycle | `DisableSharePointLegacyAuth`, `SPExternalUserExpiration`, `SPEmailAttestation` | Modern authentication and time-bound external access |
 | Intune | `intuneRequireMFA`, `intuneDeviceReg`, `IntuneComplianceSettings`, `intuneDeviceRegLocalAdmins` | MFA on registration, reasonable device count, fail-closed compliance evaluation, and no standing local-admin rights for users who join their own device |
@@ -37,7 +37,7 @@ This is a mutually exclusive alternative to the Business Premium security layer 
 | Exchange Online Protection | `MalwareFilterPolicy`, `EmptyFilterIPAllowList` | Use built-in anti-malware capabilities and prevent broad IP allow-list bypasses |
 | Microsoft 365 web storage | `RestrictThirdPartyStorageServices` | Reduce unmanaged storage integrations in Microsoft 365 web apps |
 
-The Education tier deliberately excludes `AntiPhishPolicy`, `SafeAttachmentPolicy`, and `SafeLinksPolicy` because the configured options require Defender for Office 365; all four Intune controls because A1 users do not have tenant-wide Intune coverage; and `DisableResourceMailbox` so Teams Rooms and other licensed resource accounts remain functional. It also excludes `SafeSendersDisable` because CIPP's report action cannot inventory existing Safe Senders while remediation clears the list for every mailbox, and `DisableQRCodePin` because QR Code authentication is a supported Education/shared-device workflow. Those two controls require separate customer approval and validation rather than generic Education enforcement.
+The Education tier deliberately excludes `AntiPhishPolicy`, `SafeAttachmentPolicy`, and `SafeLinksPolicy` because the configured options require Defender for Office 365; all four Intune controls because A1 users do not have tenant-wide Intune coverage; and `DisableResourceMailbox`, which blocks sign-in on every unlicensed room and equipment mailbox account, until a school's own use of those accounts has been checked. CIPP leaves licensed accounts such as Teams Rooms alone. It also excludes `SafeSendersDisable` because CIPP's report action cannot inventory existing Safe Senders while remediation clears the list for every mailbox, and `DisableQRCodePin` because QR Code authentication is a supported Education/shared-device workflow. Those two controls require separate customer approval and validation rather than generic Education enforcement.
 
 ## Enhanced review — 20 controls
 
@@ -69,7 +69,7 @@ The drift template contains all 23 Business Premium controls and the following 1
 
 `AuditLog`, `FormsPhishingProtection`, `DisableGuestDirectory`, `laps`, `PasswordExpireDisabled`, `EnableFIDO2`, `DisableTenantCreation`, `DisableAppCreation`, `AuthMethodsSettings`, `EnableMailboxAuditing`, `SpoofWarn`, `AddDKIM`, `AddDMARCToMOERA`, `TeamsZAP`, `SPDisallowInfectedFiles`, and `DefaultSharingLink`.
 
-This keeps each drift template within CIPP's 40-control recommendation. All Business Premium controls take priority in drift because that tier owns the highest-risk mail, app-consent, Defender, Intune, and external-collaboration settings. Lower-signal Core controls, including Teams meeting CAPTCHA and SharePoint B2B integration, remain checked by the full Core template but are omitted from drift to preserve the cap.
+This keeps each drift template to 40 controls. The ceiling is this repository's own; CIPP's documentation gives no limit. All Business Premium controls take priority in drift because that tier owns the highest-risk mail, app-consent, Defender, Intune, and external-collaboration settings. Lower-signal Core controls, including Teams meeting CAPTCHA and SharePoint B2B integration, remain checked by the full Core template but are omitted from drift to preserve the cap.
 
 The current drift pair is Business Premium-specific and must not be assigned to Education tenants. Until a dedicated Education drift design exists, recurring Education review uses the report-only Education standards template.
 
