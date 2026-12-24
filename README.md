@@ -9,15 +9,15 @@ The suite combines the strongest practical ideas from CIPP's current standards c
 | Template | Controls | Posture | Intended assignment |
 |---|---:|---|---|
 | `SHOOTHILL \| Core \| M365 Foundation` | 37 | Remediate when run | All supported managed tenants |
-| `SHOOTHILL \| Business Premium \| Security` | 24 | Remediate when run | Business Premium or equivalent |
+| `SHOOTHILL \| Business Premium \| Security` | 23 | Remediate when run | Business Premium or equivalent |
 | `SHOOTHILL \| Education A1-A3 \| Security` | 14 | Remediate when run | Mixed Office 365 A1 / Microsoft 365 A3 Education tenants |
 | `SHOOTHILL \| Report Only \| Core \| M365 Foundation` | 37 | Report only | Observation-only alternative to Core remediation |
-| `SHOOTHILL \| Report Only \| Business Premium \| Security` | 24 | Report only | Observation-only alternative to Business Premium remediation |
+| `SHOOTHILL \| Report Only \| Business Premium \| Security` | 23 | Report only | Observation-only alternative to Business Premium remediation |
 | `SHOOTHILL \| Report Only \| Education A1-A3 \| Security` | 14 | Report only | Observation-only alternative to Education remediation |
 | `SHOOTHILL \| Report Only \| Enhanced \| Review Required` | 20 | Report only | Report-only suite copy of Enhanced review |
-| `SHOOTHILL \| Report Only \| Drift \| Managed Tenant` | 40 | Report only; auto-remediation off | Report-only suite drift template |
+| `SHOOTHILL \| Report Only \| Drift \| Managed Tenant` | 39 | Report only; auto-remediation off | Report-only suite drift template |
 | `SHOOTHILL \| Enhanced \| Review Required` | 20 | Report only | Customer-approved enhanced tier |
-| `SHOOTHILL \| Drift \| Managed Tenant` | 40 | Report only; auto-remediation off | The single drift template for managed Business Premium tenants |
+| `SHOOTHILL \| Drift \| Managed Tenant` | 39 | Report only; auto-remediation off | The single drift template for managed Business Premium tenants |
 
 All ten imports start unassigned with `Template Tenant` and `runManually: true`. Importing the files does not change a customer tenant. The five templates prefixed `SHOOTHILL | Report Only` mirror their five originals: they contain the same controls and desired values, every action is `Report`, and drift auto-remediation is explicitly disabled.
 
@@ -35,6 +35,7 @@ All ten imports start unassigned with `Template Tenant` and `runManually: true`.
 - Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository. CIPP assigns local template identifiers during community import, so this repository does not guess a non-portable `ConditionalAccessTemplate` RowKey.
 - Every single-choice dropdown setting is stored as `{ label, value }`, the shape CIPP's own editor saves. Several CIPP standards read only `.value` and quietly fall back to their own default when given a bare string, so the validator rejects a bare value.
 - `AddDMARCToMOERA` is always `Report`, including in the Core remediation template. CIPP has no remediation for it, so a `Remediate` action would make the control do nothing.
+- `SafeSendersDisable` is intentionally never used: remediation clears the Safe Senders list of every mailbox on every run with no export or undo, and CIPP's report result for it is always compliant, so it cannot be previewed or monitored.
 - `Disablex509Certificate` is intentionally never used: the Shoothill Conditional Access baseline explicitly allows certificate-based authentication as an accepted phishing-resistant MFA method for administrators, and disabling it tenant-wide here would silently break that.
 - `DisableSecurityGroupUsers` is intentionally never used: CIPP's own catalog documents that it also breaks Teams self-service creation for ordinary users, which is too disruptive for a standards suite that otherwise keeps everyday collaboration working.
 - Device-join and device-registration restrictions (`intuneRestrictUserDeviceJoin`, `intuneRestrictUserDeviceRegistration`), Exchange Web Services removal (`DisableEWS`), Direct Send lockdown (`EXODirectSend`), and the Defender for Endpoint compliance connector (`DefenderCompliancePolicy`) stay in the Enhanced Report-only tier rather than Business Premium: each has a documented way to break a normal workflow (self-service device provisioning, legacy backup/add-in tooling, scan-to-email, or Microsoft's forced device-block coupling) that needs per-tenant validation first.

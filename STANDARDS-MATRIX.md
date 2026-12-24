@@ -11,12 +11,12 @@
 | SharePoint | `SPDisallowInfectedFiles`, `SPAzureB2B`, `DefaultSharingLink`, `DisableAdditionalStorageProviders`, `SPDisableStoreAccess`, `SPOVersionControl`, `SPDisableCustomScripts`, `DisableUserSiteCreate` | Signed-in B2B sharing, direct links, malware controls, governed apps/versioning, reduced data egress, and less ungoverned site/script sprawl |
 | Exchange access hygiene | `DisableExchangeOnlinePowerShell` | Removes EXO PowerShell access nobody but admins needs; admin roles are automatically excluded |
 
-## Business Premium security — 24 controls
+## Business Premium security — 23 controls
 
 | Area | CIPP standards | Shoothill intent |
 |---|---|---|
 | Identity and legacy access | `DisableBasicAuthSMTP`, `OauthConsent`, `EnableAppConsentRequests`, `DisableQRCodePin`, `GuestInvite`, `DisableSelfServiceLicenses` | Remove legacy SMTP authentication and weak MFA methods, pair blocked user consent with a Cloud Application Administrator review workflow, narrow who can invite guests, and stop self-service licence/trial sprawl |
-| Exchange account hygiene | `EXODisableAutoForwarding`, `EXOOutboundSpamLimits`, `SafeSendersDisable`, `DisableSharedMailbox`, `DisableResourceMailbox` | Reduce exfiltration and persistence paths, contain compromised senders, and disable sign-in for non-user mailboxes |
+| Exchange account hygiene | `EXODisableAutoForwarding`, `EXOOutboundSpamLimits`, `DisableSharedMailbox`, `DisableResourceMailbox` | Reduce exfiltration and persistence paths, contain compromised senders, and disable sign-in for non-user mailboxes |
 | SharePoint guest lifecycle | `DisableSharePointLegacyAuth`, `SPExternalUserExpiration`, `SPEmailAttestation` | Modern authentication and time-bound external access |
 | Intune | `intuneRequireMFA`, `intuneDeviceReg`, `IntuneComplianceSettings`, `intuneDeviceRegLocalAdmins` | MFA on registration, reasonable device count, fail-closed compliance evaluation, and no standing local-admin rights for users who join their own device |
 | Defender for Office 365 P1 | `AntiPhishPolicy`, `SafeAttachmentPolicy`, `SafeLinksPolicy` | Balanced anti-phishing, dynamic attachment delivery, and no Safe Links click-through |
@@ -63,12 +63,12 @@ Every item remains `Report` only in the shipped template.
 | `OWAAttachmentRestrictions` | Read-only web access on unmanaged devices must align with Conditional Access and customer BYOD requirements |
 | `SpamFilterPolicy` | A named priority-zero anti-spam policy can conflict with Microsoft Standard/Strict preset policies or existing custom policies |
 
-## Drift — 40 controls
+## Drift — 39 controls
 
-The drift template contains all 24 Business Premium controls and the following 16 high-value Core controls:
+The drift template contains all 23 Business Premium controls and the following 16 high-value Core controls:
 
 `AuditLog`, `FormsPhishingProtection`, `DisableGuestDirectory`, `laps`, `PasswordExpireDisabled`, `EnableFIDO2`, `DisableTenantCreation`, `DisableAppCreation`, `AuthMethodsSettings`, `EnableMailboxAuditing`, `SpoofWarn`, `AddDKIM`, `AddDMARCToMOERA`, `TeamsZAP`, `SPDisallowInfectedFiles`, and `DefaultSharingLink`.
 
-This keeps each drift template at CIPP's 40-control recommendation exactly. All Business Premium controls take priority in drift because that tier owns the highest-risk mail, app-consent, Defender, Intune, and external-collaboration settings. Lower-signal Core controls, including Teams meeting CAPTCHA and SharePoint B2B integration, remain checked by the full Core template but are omitted from drift to preserve the cap.
+This keeps each drift template within CIPP's 40-control recommendation. All Business Premium controls take priority in drift because that tier owns the highest-risk mail, app-consent, Defender, Intune, and external-collaboration settings. Lower-signal Core controls, including Teams meeting CAPTCHA and SharePoint B2B integration, remain checked by the full Core template but are omitted from drift to preserve the cap.
 
 The current drift pair is Business Premium-specific and must not be assigned to Education tenants. Until a dedicated Education drift design exists, recurring Education review uses the report-only Education standards template.

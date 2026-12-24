@@ -67,7 +67,6 @@ The named anti-spam policy remains in Enhanced Report-only. Compare it with any 
 
 Before the first Business Premium remediation run, also account for these effects:
 
-- `SafeSendersDisable` clears the Safe Senders list of every mailbox in the tenant on every remediation run. CIPP takes no export and there is no undo, and the control always reports as compliant, so report-only mode gives no preview. Export the junk-email configuration and get customer approval first, or exclude the tenant.
 - `AntiPhishPolicy`, `SafeAttachmentPolicy`, `SafeLinksPolicy` and `MalwareFilterPolicy` each create a new policy with the Shoothill name and a rule at priority 0 covering every accepted domain. They do not adopt an existing policy, so they take precedence over the customer's existing custom policies.
 - `EmptyFilterIPAllowList` empties the connection-filter IP allow list. Check for third-party mail gateways and phishing-simulation senders that rely on it.
 - `intuneRequireMFA` sets the Entra device setting that requires MFA to register or join devices. Microsoft requires that setting to be off once a Conditional Access policy using the Register or join devices user action is enforced, so change this control to `Not required (enforce with Conditional Access)` at the same time as that policy is enforced, not before.

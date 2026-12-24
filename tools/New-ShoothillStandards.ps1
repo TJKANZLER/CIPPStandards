@@ -172,7 +172,6 @@ $definitions = [ordered]@{
         RecipientLimitPerDay          = 800
         ActionWhenThresholdReached    = (New-Option 'Block User' 'BlockUser')
     }
-    SafeSendersDisable                    = [ordered]@{}
     DisableSharedMailbox                  = [ordered]@{}
     DisableResourceMailbox                = [ordered]@{}
     DisableSharePointLegacyAuth           = [ordered]@{}
@@ -319,7 +318,7 @@ $coreNames = @(
 
 $businessPremiumNames = @(
     'DisableBasicAuthSMTP', 'OauthConsent', 'EnableAppConsentRequests',
-    'EXODisableAutoForwarding', 'EXOOutboundSpamLimits', 'SafeSendersDisable',
+    'EXODisableAutoForwarding', 'EXOOutboundSpamLimits',
     'DisableSharedMailbox', 'DisableResourceMailbox', 'DisableSharePointLegacyAuth',
     'SPExternalUserExpiration', 'SPEmailAttestation', 'intuneRequireMFA', 'intuneDeviceReg',
     'IntuneComplianceSettings', 'AntiPhishPolicy', 'SafeAttachmentPolicy', 'SafeLinksPolicy',
@@ -352,7 +351,7 @@ $enhancedNames = @(
 )
 
 # Keep the single drift template at or below CIPP's 40-standard recommendation. It
-# tracks the 24 Business Premium controls plus the 16 highest-value core items.
+# tracks the 23 Business Premium controls plus the 16 highest-value core items.
 # Lower-signal Core controls remain owned by the Core template and are intentionally
 # omitted here so every Business Premium security control fits without exceeding 40.
 $driftCoreNames = @(
@@ -389,7 +388,7 @@ Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000004' `
     -FileName 'Shoothill-Managed-Tenant-Drift.json' `
     -TemplateName 'SHOOTHILL | Drift | Managed Tenant' `
-    -Description '<p>Single Shoothill drift baseline for managed Business Premium tenants. All 40 controls report deviations and auto-remediation is deliberately disabled for the initial burn-in. After operational acceptance, enable auto-remediation only for explicitly approved low-risk controls.</p>' `
+    -Description '<p>Single Shoothill drift baseline for managed Business Premium tenants. All 39 controls report deviations and auto-remediation is deliberately disabled for the initial burn-in. After operational acceptance, enable auto-remediation only for explicitly approved low-risk controls.</p>' `
     -Standards (New-StandardsMap -Names $driftNames -Action Report -Drift) `
     -Drift
 
@@ -421,7 +420,7 @@ Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000008' `
     -FileName 'Shoothill-Managed-Tenant-Drift-Report-Only.json' `
     -TemplateName 'SHOOTHILL | Report Only | Drift | Managed Tenant' `
-    -Description '<p>Report-only suite copy of the 40-control Shoothill managed-tenant drift baseline. Every control reports deviations and auto-remediation is explicitly disabled. Use this as the report-only suite drift template and do not assign it alongside another drift template.</p>' `
+    -Description '<p>Report-only suite copy of the 39-control Shoothill managed-tenant drift baseline. Every control reports deviations and auto-remediation is explicitly disabled. Use this as the report-only suite drift template and do not assign it alongside another drift template.</p>' `
     -Standards (New-StandardsMap -Names $driftNames -Action Report -Drift) `
     -Drift `
     -CreatedAt $ReportOnlySuiteCreatedAt

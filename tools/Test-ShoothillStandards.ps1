@@ -100,13 +100,13 @@ foreach ($duplicate in $templates | Group-Object { $_.Inner.templateName } | Whe
 
 $expected = [ordered]@{
     'SHOOTHILL | Core | M365 Foundation'                        = 37
-    'SHOOTHILL | Business Premium | Security'                   = 24
+    'SHOOTHILL | Business Premium | Security'                   = 23
     'SHOOTHILL | Enhanced | Review Required'                    = 20
-    'SHOOTHILL | Drift | Managed Tenant'                        = 40
+    'SHOOTHILL | Drift | Managed Tenant'                        = 39
     'SHOOTHILL | Report Only | Core | M365 Foundation'          = 37
-    'SHOOTHILL | Report Only | Business Premium | Security'     = 24
+    'SHOOTHILL | Report Only | Business Premium | Security'     = 23
     'SHOOTHILL | Report Only | Enhanced | Review Required'      = 20
-    'SHOOTHILL | Report Only | Drift | Managed Tenant'          = 40
+    'SHOOTHILL | Report Only | Drift | Managed Tenant'          = 39
     'SHOOTHILL | Education A1-A3 | Security'                     = 14
     'SHOOTHILL | Report Only | Education A1-A3 | Security'       = 14
 }
@@ -274,6 +274,9 @@ foreach ($driftTemplate in @($drift, $reportDrift)) {
 foreach ($template in $templates) {
     if ($template.StandardIds -contains 'Disablex509Certificate') {
         $errors.Add("Disablex509Certificate must not appear in $($template.Inner.templateName); it conflicts with the Shoothill Conditional Access baseline's certificate-based-authentication option for admins.")
+    }
+    if ($template.StandardIds -contains 'SafeSendersDisable') {
+        $errors.Add("SafeSendersDisable must not appear in $($template.Inner.templateName); remediation clears every mailbox's Safe Senders list with no export or undo, and its report result is always compliant.")
     }
     if ($template.StandardIds -contains 'DisableSecurityGroupUsers') {
         $errors.Add("DisableSecurityGroupUsers must not appear in $($template.Inner.templateName); CIPP's own catalog documents that it also breaks Teams self-service creation.")
