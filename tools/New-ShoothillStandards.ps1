@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Path $templateRoot -Force | Out-Null
 
 # Bump this to the release date whenever CHANGELOG.md gets a new entry that
 # touches template content; it becomes every template's updatedAt.
-$UpdatedAt = '2026-12-24T00:00:00.000Z'
+$UpdatedAt = '2026-12-25T00:00:00.000Z'
 
 # Fixed authoring date. Unlike $UpdatedAt above, this must NOT move on later
 # releases: it records when the Education template was first generated. Reusing
@@ -341,28 +341,28 @@ $enhancedNames = @(
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000001' `
     -FileName 'Shoothill-Core-Foundation.json' `
-    -TemplateName 'SHOOTHILL | Core | M365 Foundation' `
+    -TemplateName 'Shoothill - Core' `
     -Description '<p>Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls. Imported unassigned and manual-only; assign to the approved Shoothill managed-tenant group after pilot validation.</p>' `
     -Standards (New-StandardsMap -Names $coreNames -Action Remediate)
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000002' `
     -FileName 'Shoothill-Business-Premium-Security.json' `
-    -TemplateName 'SHOOTHILL | Business Premium | Security' `
+    -TemplateName 'Shoothill - Business Premium' `
     -Description '<p>Shoothill security layer for Microsoft 365 Business Premium tenants. Includes Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls. Validate licensing, mail flow, device enrolment and customer exceptions before assignment.</p>' `
     -Standards (New-StandardsMap -Names $businessPremiumNames -Action Remediate)
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000003' `
     -FileName 'Shoothill-Enhanced-Hardening-Review.json' `
-    -TemplateName 'SHOOTHILL | Enhanced | Review Required' `
+    -TemplateName 'Shoothill - Enhanced' `
     -Description '<p>Report-only candidates for customers with a corporate-device or enhanced-security profile. These settings can disrupt authentication, BYOD, public groups, external sharing, add-ins, long-running sessions, user-driven device join/registration, Exchange Web Services clients, and Direct Send mail flows. The Safe Documents setting also requires its own qualifying Microsoft 365 licence, and the Defender compliance connector requires validating device sync before any block behavior is trusted. Convert individual actions to Remediate only after customer approval and evidence of readiness.</p>' `
     -Standards (New-StandardsMap -Names $enhancedNames -Action Report)
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000009' `
     -FileName 'Shoothill-Education-A1-A3-Security.json' `
-    -TemplateName 'SHOOTHILL | Education A1-A3 | Security' `
+    -TemplateName 'Shoothill - Education' `
     -Description '<p>Shoothill security layer for mixed Office 365 A1 and Microsoft 365 A3 Education tenants. Includes Exchange Online Protection, legacy authentication, app consent, mail forwarding, guest lifecycle and external-collaboration controls without requiring Defender for Office 365 or tenant-wide Intune coverage. Validate SMTP dependencies, app-consent reviewers, mail flow, guest sharing and the Billing Administrator GDAP role before assignment. Resource-mailbox sign-in is excluded to protect Teams Rooms and other service accounts; Safe Senders clearing and QR Code authentication changes are excluded because they require customer-specific assessment.</p>' `
     -Standards (New-StandardsMap -Names $educationA1A3Names -Action Remediate) `
     -CreatedAt $EducationCreatedAt

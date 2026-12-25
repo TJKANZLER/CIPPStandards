@@ -93,10 +93,10 @@ foreach ($duplicate in $templates | Group-Object { $_.Inner.templateName } | Whe
 }
 
 $expected = [ordered]@{
-    'SHOOTHILL | Core | M365 Foundation'      = 37
-    'SHOOTHILL | Business Premium | Security' = 23
-    'SHOOTHILL | Enhanced | Review Required'  = 20
-    'SHOOTHILL | Education A1-A3 | Security'  = 14
+    'Shoothill - Core'             = 37
+    'Shoothill - Business Premium' = 23
+    'Shoothill - Enhanced'         = 20
+    'Shoothill - Education'        = 14
 }
 foreach ($name in $expected.Keys) {
     $template = $templates | Where-Object { $_.Inner.templateName -eq $name }
@@ -115,10 +115,10 @@ foreach ($template in $templates) {
     }
 }
 
-$core = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Core | M365 Foundation' }
-$business = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Business Premium | Security' }
-$enhanced = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Enhanced | Review Required' }
-$education = $templates | Where-Object { $_.Inner.templateName -eq 'SHOOTHILL | Education A1-A3 | Security' }
+$core = $templates | Where-Object { $_.Inner.templateName -eq 'Shoothill - Core' }
+$business = $templates | Where-Object { $_.Inner.templateName -eq 'Shoothill - Business Premium' }
+$enhanced = $templates | Where-Object { $_.Inner.templateName -eq 'Shoothill - Enhanced' }
+$education = $templates | Where-Object { $_.Inner.templateName -eq 'Shoothill - Education' }
 
 # Standards CIPP cannot remediate (catalog disabledFeatures.remediate). Remediate could
 # only ever report on these, so enforcement templates carry them as Report.

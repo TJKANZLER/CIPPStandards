@@ -2,7 +2,7 @@
 
 These templates run through **Baselines**, which replaced the classic Standards and Drift pages in CIPP 11.6. A baseline only reports until automatic fixing is switched on for a control, so nothing here changes a tenant before step 7.
 
-> Steps 2 to 10 were written on 24 December 2026 from CIPP's Baselines documentation, and step 3 was checked by running CIPP's own migration code offline against these templates. None of it had yet been done on our own CIPP. If a screen differs from what is described here, follow the screen and correct this guide.
+> Steps 2 and 3 were carried out on our own CIPP (11.6) on 25 December 2026 and went as described. Steps 4 to 10 were written from CIPP's Baselines documentation and source and have not all been done here yet. If a screen differs from what is described, follow the screen and correct this guide.
 
 ## Before you start
 
@@ -22,8 +22,8 @@ They are stored as classic Standards templates, assigned to the placeholder `Tem
 
 ## 2. Turn on Baselines (once)
 
-1. Open **CIPP Settings** and the **Features** tab.
-2. Open the actions menu on the **Baselines** row and choose **Enable Feature**.
+1. Open **CIPP Settings**, select the view name at the top of the page and choose **Features**.
+2. Open the actions menu on the **Baselines** row, choose **Enable Feature** and select **Confirm**.
 3. Reload the page. **Baselines** now appears under Tenant Administration in place of Standards.
 
 Turning Baselines on hides the classic Standards and Drift pages and stops their scheduled runs. The stored Standards templates are not changed. Turning the feature off again brings the Standards pages and their schedules back as they were.
@@ -34,13 +34,15 @@ Migrating needs permission to edit baselines and access to all tenants.
 
 1. Open **Baselines** and select the **Baselines** tab.
 2. Select **Migrate from Standards**. The flyout lists every stored Standards template, with the ones it can convert already ticked. Nothing is changed yet.
-3. Leave the four `SHOOTHILL` templates ticked and clear the tick on anything else.
-4. Read any note in orange under a template.
-5. Leave **Import everything as report-only (recommended)** ticked. With it off, every Core, Business Premium and Education control starts correcting tenants on the first run.
-6. Leave the option about migrated drift templates clear. There are no drift templates here.
-7. Select **Migrate**. Each of the four should show **Migrated**.
+3. Leave the four `Shoothill` templates ticked and clear the tick on anything else.
+4. Read the notes under each template.
+5. Leave **Import everything as report-only (recommended)** switched on. With it off, every Core, Business Premium and Education control starts correcting tenants on the first run.
+6. Leave the option about migrated drift templates switched off. There are no drift templates here.
+7. Select **Migrate 4 templates**. Each of the four should show **Migrated**, and the list of baselines shows **Report** in the **Remediation** column for each.
 
 Each template becomes a baseline with the same name and the same number of controls: 37, 23, 14 and 20. It has one stage called **Default**, automatic fixing is off on every control, and **Disable Scheduled Runs** is on, so it does nothing until someone runs it. In place of tenants it carries the placeholder `Exported Template`.
+
+A stored template that already has tenants assigned brings them with it. CIPP matches them by tenant ID, so a tenant whose default domain has changed since it was assigned is still found.
 
 Expect these notes in the preview. None needs action:
 
@@ -60,10 +62,10 @@ For each baseline the tenant needs:
 
 | Baseline | Assign to |
 |---|---|
-| `SHOOTHILL \| Core \| M365 Foundation` | Every managed tenant |
-| `SHOOTHILL \| Business Premium \| Security` | Tenants on Business Premium or equivalent |
-| `SHOOTHILL \| Education A1-A3 \| Security` | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
-| `SHOOTHILL \| Enhanced \| Review Required` | Only a tenant being assessed for stricter controls |
+| `Shoothill - Core` | Every managed tenant |
+| `Shoothill - Business Premium` | Tenants on Business Premium or equivalent |
+| `Shoothill - Education` | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
+| `Shoothill - Enhanced` | Only a tenant being assessed for stricter controls |
 
 Give a tenant Business Premium or Education, never both. Use **Excluded Tenants** for a tenant that a group assignment would otherwise include.
 

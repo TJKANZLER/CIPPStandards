@@ -6,10 +6,10 @@ Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports 
 
 | Template | Controls | Meant to be | Use it for |
 |---|---:|---|---|
-| `SHOOTHILL \| Core \| M365 Foundation` | 37 | Enforced | Every managed tenant |
-| `SHOOTHILL \| Business Premium \| Security` | 23 | Enforced | Business Premium or equivalent |
-| `SHOOTHILL \| Education A1-A3 \| Security` | 14 | Enforced | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
-| `SHOOTHILL \| Enhanced \| Review Required` | 20 | Reported only | Stricter controls that need customer approval first |
+| `Shoothill - Core` | 37 | Enforced | Every managed tenant |
+| `Shoothill - Business Premium` | 23 | Enforced | Business Premium or equivalent |
+| `Shoothill - Education` | 14 | Enforced | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
+| `Shoothill - Enhanced` | 20 | Reported only | Stricter controls that need customer approval first |
 
 Every template arrives unassigned and set to run manually, so importing them changes no tenant. Brought into Baselines, every control starts as report only: CIPP shows what differs and changes nothing until automatic fixing is switched on for that control.
 
@@ -20,15 +20,15 @@ There are no `Report Only` copies and no drift templates any more. One baseline 
 This is the short version. [DEPLOYMENT.md](DEPLOYMENT.md) has every step and the checks for each tier.
 
 1. **Get the templates into CIPP.** Open **Tools → Template Library**, choose `TJKANZLER/CIPPStandards` under **Community Repository**, and select **Submit**. CIPP imports all four and re-imports them every seven days.
-2. **Turn on Baselines.** Open **CIPP Settings**, the **Features** tab, and choose **Enable Feature** on the **Baselines** row. This hides the classic Standards pages.
-3. **Bring the templates across.** Open **Baselines**, the **Baselines** tab, and select **Migrate from Standards**. Keep the four `SHOOTHILL` templates ticked, leave **Import everything as report-only (recommended)** ticked, and select **Migrate**.
+2. **Turn on Baselines.** Open **CIPP Settings**, switch to **Features**, and choose **Enable Feature** on the **Baselines** row. This hides the classic Standards pages.
+3. **Bring the templates across.** Open **Baselines**, the **Baselines** tab, and select **Migrate from Standards**. Keep the four `Shoothill` templates ticked, leave **Import everything as report-only (recommended)** switched on, and select **Migrate 4 templates**.
 4. **Assign tenants.** Open each baseline, pick the tenants under **Assigned Tenants**, and select **Save Baseline**.
 5. **Check the tenant.** On the **Alignment** tab, select the tenant and then **Run All Assigned Baselines**. Nothing is changed. **What-If Report** gives a preview to share with the customer.
 6. **Enforce.** Agree the differences with the customer, work through the tier's checklist in DEPLOYMENT.md, then switch on automatic fixing.
 
 Three rules:
 
-- Never clear **Import everything as report-only (recommended)**. With it off, the Core, Business Premium and Education controls start correcting tenants on the first run.
+- Never switch off **Import everything as report-only (recommended)**. With it off, the Core, Business Premium and Education controls start correcting tenants on the first run.
 - Give a tenant Business Premium or Education, never both.
 - Change a control's value here, not in CIPP. Tenants, automatic fixing, accepted deviations and tenant overrides are set in CIPP.
 

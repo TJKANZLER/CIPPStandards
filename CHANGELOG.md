@@ -1,12 +1,13 @@
 # Changelog
 
-## 2.0.0 — 2026-12-24
+## 2.0.0 — 2026-12-25
 
-One template per tier, run through CIPP Baselines. The four tier templates are unchanged, so CIPP has nothing to re-import for them.
+One template per tier, run through CIPP Baselines. The four tier templates keep their settings and IDs and get shorter names, so CIPP re-imports all four.
 
+- Renamed the four templates: `Shoothill - Core`, `Shoothill - Business Premium`, `Shoothill - Education` and `Shoothill - Enhanced`. They were `SHOOTHILL | Core | M365 Foundation`, `SHOOTHILL | Business Premium | Security`, `SHOOTHILL | Education A1-A3 | Security` and `SHOOTHILL | Enhanced | Review Required`. File names and IDs are unchanged, so CIPP updates the stored templates in place and keeps their tenants. A baseline already made from one shows **Will update** in **Migrate from Standards**.
 - Removed the five `Report Only` copies and both drift templates. A baseline reports first and fixes only the controls with automatic fixing switched on, which is what those copies were for. Ten templates become four: Core, Business Premium, Education A1-A3 and Enhanced.
 - The drift templates could not work as shipped. A repository template arrives assigned to the `Template Tenant` placeholder and set to run manually, and an import of a changed file puts it back to manual.
-- `DEPLOYMENT.md` and the README now describe the Baselines process: turn the feature on, **Migrate from Standards** as report-only, assign tenants, check, then enforce per control or per tenant through an `Enforce` stage. Written from CIPP's Baselines documentation and source before the first migration on our own CIPP.
+- `DEPLOYMENT.md` and the README now describe the Baselines process: turn the feature on, **Migrate from Standards** as report-only, assign tenants, check, then enforce per control or per tenant through an `Enforce` stage. Turning Baselines on and the migration were done on our own CIPP on 25 December 2026; the later steps are written from CIPP's documentation and source.
 - New `tools/Test-BaselineMigration.ps1` runs CIPP's own migration code offline against the templates. On CIPP `16b0a7d` all four convert with all 94 controls. Three switches are dropped (`disableRegisteringUsers`, `disableUserDeviceJoin`, `disableUserDeviceRegistration`); the Baselines default for each means the same as the value they held.
 - Generator and validator build and check four templates. The validator now fails on a drift template, on any `autoRemediate` field and on any unexpected template. The 40-control ceiling went with the drift templates it was written for.
 
