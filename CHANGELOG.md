@@ -12,6 +12,16 @@ Twelve more controls. Core, Business Premium and Enhanced change, so CIPP re-imp
 - `tools/Test-BaselineMigration.ps1` accepts one more dropped setting: `AdminSSPR.state`. Baselines replaced it with a switch whose default, off, is what the template asks for. On CIPP `16b0a7d` all four templates convert with all 106 controls.
 - Checked against the standards catalog of CIPP 11.6.0 and 11.6.1. Not yet run on a tenant.
 
+An opt-in email signature rule, new in this release. It belongs to no tier and changes nothing until a customer's variables are set.
+
+- **Two mail flow rule templates in `TransportTemplate/`**, which CIPP imports with the standards templates: `Shoothill - Email signature` (the sender's name and job title) and `Shoothill - Email signature with mobile` (the same plus the sender's mobile number). Both add the logo, company phone number, website and small print, from six CIPP variables set on the tenant.
+- **A safety catch.** The rule's mode is the variable `signaturemode`. Until it is set, Exchange refuses to create the rule, so the template cannot reach a tenant nobody has prepared. `Audit` creates the rule without adding anything; `Enforce` switches it on.
+- The rule adds the signature once per conversation, skips meeting invitations, and delivers a message it cannot alter without the signature. It sets no position, on or off state or stop-processing flag, so CIPP never undoes a technician's ordering, and a condition added by hand in Exchange is kept.
+- `tools/New-SignaturePreview.ps1` checks a customer's values and draws the finished signature before anything goes into CIPP. `tools/Test-TransportTemplates.ps1` checks the two files and, with a CIPP clone, runs CIPP's own variable code on them offline. `tools/Test-ShoothillStandards.ps1` now accepts JSON in `TransportTemplate/` and still fails on a JSON file anywhere else.
+- `EMAIL-SIGNATURE.md` has what to tell the customer first, the variables and every step.
+- No mail flow rule for blocking external forwarding was added. `STANDARDS-MATRIX.md` says why.
+- Checked offline against CIPP 11.6.1. Not yet deployed to a tenant.
+
 A baseline already made from a template does not pick these up by itself. See step 9 of `DEPLOYMENT.md`: either add the new controls in the baseline editor, or migrate again and re-assign the tenants.
 
 ## 2.0.1 — 2026-12-25

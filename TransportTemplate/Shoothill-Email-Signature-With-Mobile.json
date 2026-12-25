@@ -1,0 +1,18 @@
+{
+  "PartitionKey": "TransportTemplate",
+  "RowKey": "07c53af3-c747-59e6-b650-f66637a3d9e5",
+  "GUID": "07c53af3-c747-59e6-b650-f66637a3d9e5",
+  "JSON": {
+    "name": "Shoothill - Email signature with mobile",
+    "comments": "The company signature with the sender's mobile number added. The number comes from the sender's 365 account and is shown to everyone they email, so check the accounts hold work numbers first. Use this or 'Shoothill - Email signature' on a tenant, never both. Needs six CIPP variables on the tenant: signaturelogourl, signaturecolour, signaturephone, signaturewebsite, signaturefooter and signaturemode. Set signaturemode last: until it is set, Exchange refuses to create the rule. See EMAIL-SIGNATURE.md in the repository.",
+    "FromScope": "InOrganization",
+    "ApplyHtmlDisclaimerLocation": "Append",
+    "ApplyHtmlDisclaimerText": "<br><table cellpadding='0' cellspacing='0' border='0' style='font-family:Arial,Helvetica,sans-serif;color:#333333'><tr><td width='176' style='width:176px;padding:0 16px 0 0;vertical-align:middle'><img src='%signaturelogourl%' width='160' alt='' style='display:block;border:0;width:160px;height:auto'></td><td style='padding:0 0 0 16px;border-left:2px solid %signaturecolour%;vertical-align:middle;font-size:10pt;line-height:14pt'><div style='font-size:11pt;font-weight:bold;color:%signaturecolour%'>%%DisplayName%%</div><div>%%Title%%</div><div>%%MobilePhone%%</div><div>%signaturephone%</div><div><a href='https://%signaturewebsite%' style='color:%signaturecolour%;text-decoration:none'>%signaturewebsite%</a></div></td></tr></table><table cellpadding='0' cellspacing='0' border='0' style='font-family:Arial,Helvetica,sans-serif'><tr><td style='padding:12px 0 0 0;font-size:8pt;line-height:11pt;color:#8a8a8a'>%signaturefooter%<br><br>This email and any attachments are confidential and intended only for the person or organisation they are addressed to. If you have received it in error, please tell the sender and delete it.</td></tr></table>",
+    "ApplyHtmlDisclaimerFallbackAction": "Ignore",
+    "ExceptIfSubjectOrBodyMatchesPatterns": [
+      "in\\W*error\\W*please\\W*tell\\W*the\\W*sender\\W*and\\W*delete\\W*it"
+    ],
+    "ExceptIfMessageTypeMatches": "Calendaring",
+    "Mode": "%signaturemode%"
+  }
+}

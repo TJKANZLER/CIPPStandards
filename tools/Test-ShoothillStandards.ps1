@@ -319,10 +319,17 @@ if ($null -eq $channelEmail -or $channelEmail.Value -isnot [bool] -or $channelEm
     $errors.Add('TeamsEmailIntegration.AllowEmailIntoChannel must be set explicitly to false.')
 }
 
+# CIPP imports every JSON file in the repository, whatever folder it is in. Only two
+# folders may hold any: the standards templates checked here, and the transport rule
+# templates, which tools/Test-TransportTemplates.ps1 checks file by file.
+$importedFolders = @(
+    (Resolve-Path -LiteralPath $templateRoot).Path
+    (Join-Path (Resolve-Path -LiteralPath $RepositoryRoot).Path 'TransportTemplate')
+)
 $allJson = @(Get-ChildItem -LiteralPath $RepositoryRoot -Filter '*.json' -File -Recurse)
 foreach ($json in $allJson) {
-    if ($json.Directory.FullName -ne (Resolve-Path -LiteralPath $templateRoot).Path) {
-        $errors.Add("JSON outside StandardsTemplateV2 may be exposed by the CIPP repository importer: $($json.FullName)")
+    if ($json.Directory.FullName -notin $importedFolders) {
+        $errors.Add("JSON outside StandardsTemplateV2 and TransportTemplate would be picked up by the CIPP repository importer: $($json.FullName)")
     }
 }
 

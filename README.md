@@ -1,6 +1,6 @@
 # Shoothill CIPP Standards
 
-Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports the four files in `StandardsTemplateV2/` straight from this repository, and they are run through CIPP **Baselines**. Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
+Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports the four files in `StandardsTemplateV2/` straight from this repository, and they are run through CIPP **Baselines**. The repository also holds an opt-in [email signature rule](#email-signature-rule). Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
 
 ## Templates
 
@@ -32,6 +32,12 @@ Three rules:
 - Give a tenant Business Premium or Education, never both.
 - Change a control's value here, not in CIPP. Tenants, automatic fixing, accepted deviations and tenant overrides are set in CIPP.
 
+## Email signature rule
+
+Two Exchange mail flow rule templates in `TransportTemplate/` add a company signature to everything a tenant sends: logo, the sender's name and job title from their 365 account, the company phone number, website and small print. One of the two also shows the sender's mobile number. CIPP imports them with the standards templates.
+
+They are opt-in per customer and belong to no tier. The logo, colour, phone number, website and footer are CIPP variables set on the tenant, and the rule cannot be created on a tenant until its `signaturemode` variable is set. [EMAIL-SIGNATURE.md](EMAIL-SIGNATURE.md) has what to tell the customer, the variables and every step.
+
 ## What is in the repository
 
 | Path | Purpose |
@@ -40,11 +46,18 @@ Three rules:
 | `tools/New-ShoothillStandards.ps1` | Generates the templates. Every setting lives here. |
 | `tools/Test-ShoothillStandards.ps1` | Checks the generated templates. |
 | `tools/Test-BaselineMigration.ps1` | Runs CIPP's own migration code offline to check the templates reach Baselines intact. |
+| `TransportTemplate/` | The two email signature rule templates CIPP imports. Generated, so never edit them by hand. |
+| `tools/New-ShoothillTransportTemplates.ps1` | Generates the signature templates. The layout and the rule's settings live here. |
+| `tools/Test-TransportTemplates.ps1` | Checks the signature templates, and with a CIPP clone runs CIPP's own variable code on them offline. |
+| `tools/New-SignaturePreview.ps1` | Checks one customer's signature values and draws the finished signature. Run before the values go into CIPP. |
+| [EMAIL-SIGNATURE.md](EMAIL-SIGNATURE.md) | How to deploy the signature rule. |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to deploy, tier by tier. |
 | [STANDARDS-MATRIX.md](STANDARDS-MATRIX.md) | What each template sets, the design decisions, and what is left out on purpose. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
 
-No tenant names, tenant IDs, addresses or other customer data belong in this repository. Targeting and exceptions are set in CIPP.
+No tenant names, tenant IDs, addresses or other customer data belong in this repository. Targeting, exceptions and each customer's signature details are set in CIPP.
+
+CIPP imports every JSON file in the repository, whatever folder it is in. `StandardsTemplateV2/` and `TransportTemplate/` are the only folders that may hold one, and the checks fail on any other.
 
 ## Change a template
 
@@ -70,6 +83,17 @@ PowerShell 7 is required.
 
 4. Add a `CHANGELOG.md` entry and bump `$UpdatedAt` in the generator.
 
+The signature templates work the same way, from their own generator:
+
+```powershell
+./tools/New-ShoothillTransportTemplates.ps1
+./tools/Test-TransportTemplates.ps1
+./tools/Test-TransportTemplates.ps1 -CippRepositoryPath /path/to/CIPP
+./tools/Test-ShoothillStandards.ps1
+```
+
+The second run of the test feeds the templates through CIPP's own variable code with sample values. Never change a template's `RowKey` or its rule name: CIPP stores the template under the first and finds the rule on a tenant by the second.
+
 Each check prints every error it finds and exits non-zero. Review the suite quarterly and whenever CIPP changes its standards catalog or Microsoft changes licensing or security guidance.
 
 ## References
@@ -79,4 +103,5 @@ Each check prints every error it finds and exits non-zero. Review the suite quar
 - [Add or Edit Baseline](https://docs.cipp.app/user-documentation/tenant/baselines/template)
 - [Baseline Alignment](https://docs.cipp.app/user-documentation/tenant/baselines/alignment)
 - [CIPP standards catalog](https://github.com/CyberDrain/CIPP/blob/main/backend/Config/standards.json)
+- Microsoft: [disclaimers, signatures, footers or headers in Exchange Online](https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/disclaimers-signatures-footers-or-headers) · [controlling automatic external forwarding](https://learn.microsoft.com/en-us/defender-office-365/outbound-spam-policies-external-email-forwarding)
 - Microsoft: [administrator password reset policy](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sspr-policy#administrator-reset-policy-differences) · [custom banned passwords](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-password-ban-bad) · [Intune device clean-up rules](https://learn.microsoft.com/en-us/intune/governance/configure-cleanup-rules)
