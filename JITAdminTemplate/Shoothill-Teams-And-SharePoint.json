@@ -1,0 +1,43 @@
+{
+  "PartitionKey": "JITAdminTemplate",
+  "RowKey": "dbc01e71-3785-53f9-af5f-f064b250bf17",
+  "GUID": "dbc01e71-3785-53f9-af5f-f064b250bf17",
+  "JSON": {
+    "tenantFilter": "AllTenants",
+    "templateName": "Shoothill - Teams and SharePoint",
+    "defaultForTenant": false,
+    "defaultUseRoles": true,
+    "defaultRoles": [
+      {
+        "label": "Teams Administrator",
+        "value": "69091246-20e8-4a56-aa4d-066075b2a7a8"
+      },
+      {
+        "label": "SharePoint Administrator",
+        "value": "f28a1f50-f6e7-4571-818b-6a12f2af6b6c"
+      }
+    ],
+    "defaultUseGroups": false,
+    "defaultGroups": [],
+    "defaultDuration": {
+      "label": "4 Hours",
+      "value": "PT4H"
+    },
+    "defaultExpireAction": {
+      "label": "Delete User",
+      "value": "DeleteUser"
+    },
+    "defaultNotificationActions": [],
+    "generateTAPByDefault": true,
+    "reasonTemplate": "",
+    "defaultVacationMode": false,
+    "defaultVacationCAPolicy": [],
+    "defaultVacationExcludeAuditAlerts": false,
+    "defaultUserAction": "create",
+    "defaultFirstName": "Shoothill",
+    "defaultLastName": "JIT admin (%cipptechnician%)",
+    "defaultUserName": "jit-%cipptechnician%",
+    "createdBy": "CIPP-Standards repository",
+    "createdDate": "2026-12-25T00:00:00Z"
+  }
+}

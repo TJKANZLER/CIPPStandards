@@ -1,6 +1,6 @@
 # Shoothill CIPP Standards
 
-Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports the four files in `StandardsTemplateV2/` straight from this repository, and they are run through CIPP **Baselines**. The repository also holds an opt-in [email signature rule](#email-signature-rule). Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
+Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports the four files in `StandardsTemplateV2/` straight from this repository, and they are run through CIPP **Baselines**. The repository also holds an opt-in [email signature rule](#email-signature-rule) and a set of [JIT admin templates](#jit-admin-templates). Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
 
 ## Templates
 
@@ -38,6 +38,12 @@ Two Exchange mail flow rule templates in `TransportTemplate/` add a company sign
 
 They are opt-in per customer and belong to no tier. The logo, colour, phone number, website and footer are CIPP variables set on the tenant, and the rule cannot be created on a tenant until its `signaturemode` variable is set. [EMAIL-SIGNATURE.md](EMAIL-SIGNATURE.md) has what to tell the customer, the variables and every step.
 
+## JIT admin templates
+
+Eight templates in `JITAdminTemplate/` for CIPP's **JIT Admin** form, one per kind of job: read only, users and sign-in, Exchange, Teams and SharePoint, devices, security, compliance and, as the last resort, Global admin. Each creates a new account named after the technician, with the narrowest roles for the job, a Temporary Access Pass instead of a password, and a fixed length of 1, 4 or 8 hours, after which CIPP deletes the account. `JITRoleTemplate/` holds one list of the roles a technician may grant, which is every role the templates use except Global Administrator.
+
+A template only fills in the form. Nothing reaches a tenant until a technician submits it, and the role list does nothing until it is chosen on a CIPP custom role. On a tenant with the Conditional Access baseline enforced, a JIT account can be blocked at sign-in. [JIT-ADMIN.md](JIT-ADMIN.md) has that, the CIPP settings to make first and every step.
+
 ## What is in the repository
 
 | Path | Purpose |
@@ -51,13 +57,17 @@ They are opt-in per customer and belong to no tier. The logo, colour, phone numb
 | `tools/Test-TransportTemplates.ps1` | Checks the signature templates, and with a CIPP clone runs CIPP's own variable code on them offline. |
 | `tools/New-SignaturePreview.ps1` | Checks one customer's signature values and draws the finished signature. Run before the values go into CIPP. |
 | [EMAIL-SIGNATURE.md](EMAIL-SIGNATURE.md) | How to deploy the signature rule. |
+| `JITAdminTemplate/`, `JITRoleTemplate/` | The eight JIT admin templates and the technicians' role list CIPP imports. Generated, so never edit them by hand. |
+| `tools/New-ShoothillJitTemplates.ps1` | Generates the JIT templates. The roles, lengths and account naming live here. |
+| `tools/Test-JitTemplates.ps1` | Checks the JIT templates and the table in the guide, and with a CIPP clone runs CIPP's own listing and role-limit code on them offline. |
+| [JIT-ADMIN.md](JIT-ADMIN.md) | How to set up and use the JIT admin templates. |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to deploy, tier by tier. |
 | [STANDARDS-MATRIX.md](STANDARDS-MATRIX.md) | What each template sets, the design decisions, and what is left out on purpose. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
 
 No tenant names, tenant IDs, addresses or other customer data belong in this repository. Targeting, exceptions and each customer's signature details are set in CIPP.
 
-CIPP imports every JSON file in the repository, whatever folder it is in. `StandardsTemplateV2/` and `TransportTemplate/` are the only folders that may hold one, and the checks fail on any other.
+CIPP imports every JSON file in the repository, whatever folder it is in. `StandardsTemplateV2/`, `TransportTemplate/`, `JITAdminTemplate/` and `JITRoleTemplate/` are the only folders that may hold one, and the checks fail on any other.
 
 ## Change a template
 
@@ -93,6 +103,18 @@ The signature templates work the same way, from their own generator:
 ```
 
 The second run of the test feeds the templates through CIPP's own variable code with sample values. Never change a template's `RowKey` or its rule name: CIPP stores the template under the first and finds the rule on a tenant by the second.
+
+The JIT templates have their own generator and check too:
+
+```powershell
+./tools/New-ShoothillJitTemplates.ps1
+./tools/Test-JitTemplates.ps1
+./tools/Test-JitTemplates.ps1 -CippRepositoryPath /path/to/CIPP `
+  -ConditionalAccessRepositoryPath /path/to/ConditionalAccessBaseline
+./tools/Test-ShoothillStandards.ps1
+```
+
+The check holds every template's name, roles, length and `RowKey`, and the table in `JIT-ADMIN.md`. Change those together.
 
 Each check prints every error it finds and exits non-zero. Review the suite quarterly and whenever CIPP changes its standards catalog or Microsoft changes licensing or security guidance.
 

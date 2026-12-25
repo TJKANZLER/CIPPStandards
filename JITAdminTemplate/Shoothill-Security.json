@@ -1,0 +1,39 @@
+{
+  "PartitionKey": "JITAdminTemplate",
+  "RowKey": "725a1d6a-88a8-56e4-a7ad-d461be8d7688",
+  "GUID": "725a1d6a-88a8-56e4-a7ad-d461be8d7688",
+  "JSON": {
+    "tenantFilter": "AllTenants",
+    "templateName": "Shoothill - Security",
+    "defaultForTenant": false,
+    "defaultUseRoles": true,
+    "defaultRoles": [
+      {
+        "label": "Security Administrator",
+        "value": "194ae4cb-b126-40b2-bd5b-6091b380977d"
+      }
+    ],
+    "defaultUseGroups": false,
+    "defaultGroups": [],
+    "defaultDuration": {
+      "label": "4 Hours",
+      "value": "PT4H"
+    },
+    "defaultExpireAction": {
+      "label": "Delete User",
+      "value": "DeleteUser"
+    },
+    "defaultNotificationActions": [],
+    "generateTAPByDefault": true,
+    "reasonTemplate": "",
+    "defaultVacationMode": false,
+    "defaultVacationCAPolicy": [],
+    "defaultVacationExcludeAuditAlerts": false,
+    "defaultUserAction": "create",
+    "defaultFirstName": "Shoothill",
+    "defaultLastName": "JIT admin (%cipptechnician%)",
+    "defaultUserName": "jit-%cipptechnician%",
+    "createdBy": "CIPP-Standards repository",
+    "createdDate": "2026-12-25T00:00:00Z"
+  }
+}

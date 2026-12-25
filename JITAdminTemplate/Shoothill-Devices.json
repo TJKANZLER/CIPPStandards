@@ -1,0 +1,39 @@
+{
+  "PartitionKey": "JITAdminTemplate",
+  "RowKey": "eaffb9ea-a8cb-5033-afd5-81898bb39bcb",
+  "GUID": "eaffb9ea-a8cb-5033-afd5-81898bb39bcb",
+  "JSON": {
+    "tenantFilter": "AllTenants",
+    "templateName": "Shoothill - Devices",
+    "defaultForTenant": false,
+    "defaultUseRoles": true,
+    "defaultRoles": [
+      {
+        "label": "Intune Administrator",
+        "value": "3a2c62db-5318-420d-8d74-23affee5d9d5"
+      }
+    ],
+    "defaultUseGroups": false,
+    "defaultGroups": [],
+    "defaultDuration": {
+      "label": "4 Hours",
+      "value": "PT4H"
+    },
+    "defaultExpireAction": {
+      "label": "Delete User",
+      "value": "DeleteUser"
+    },
+    "defaultNotificationActions": [],
+    "generateTAPByDefault": true,
+    "reasonTemplate": "",
+    "defaultVacationMode": false,
+    "defaultVacationCAPolicy": [],
+    "defaultVacationExcludeAuditAlerts": false,
+    "defaultUserAction": "create",
+    "defaultFirstName": "Shoothill",
+    "defaultLastName": "JIT admin (%cipptechnician%)",
+    "defaultUserName": "jit-%cipptechnician%",
+    "createdBy": "CIPP-Standards repository",
+    "createdDate": "2026-12-25T00:00:00Z"
+  }
+}

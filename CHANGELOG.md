@@ -22,7 +22,16 @@ An opt-in email signature rule, new in this release. It belongs to no tier and c
 - No mail flow rule for blocking external forwarding was added. `STANDARDS-MATRIX.md` says why.
 - Checked offline against CIPP 11.6.1. Not yet deployed to a tenant.
 
-A baseline already made from a template does not pick these up by itself. See step 9 of `DEPLOYMENT.md`: either add the new controls in the baseline editor, or migrate again and re-assign the tenants.
+JIT admin templates, new in this release. They only fill in CIPP's JIT Admin form and change nothing on a tenant by themselves.
+
+- **Eight JIT admin templates in `JITAdminTemplate/`**: `Shoothill - Read only` (Global Reader, 8 hours), `Users and sign-in`, `Exchange`, `Teams and SharePoint`, `Devices`, `Security` and `Compliance` (4 hours each, the narrowest roles for the job) and `Global admin` (1 hour). Each creates a new account named after the technician, issues a Temporary Access Pass instead of a password, and has CIPP delete the account at the end. None is a default, none sends a notification, and the reason is left empty so the form cannot be submitted without one.
+- **One JIT role template in `JITRoleTemplate/`**: `Shoothill - Technician JIT roles`, every role the templates use except Global Administrator. Chosen on a CIPP custom role, it limits that role's members to those roles. It does nothing until then.
+- The account name uses `%cipptechnician%` only. CIPP 11.6.0 does not fill in the technician's first and last name; 11.6.1 does.
+- **Conditional Access.** A JIT account is a member of the customer's tenant, so the Conditional Access baseline treats it as one of their own accounts. Where the device, country or administrator policies are switched on, it can be blocked at sign-in. `JIT-ADMIN.md` lists the policies, marks the templates they apply to and says what to do instead.
+- `tools/Test-JitTemplates.ps1` holds every name, role, length and ID, checks the guide's table against them, and fails if the technicians' list ever holds a role that can take a tenant over. With a CIPP clone it runs CIPP's own listing and role-limit code on the files, and with the Conditional Access baseline it checks the 14 administrator roles the guide names.
+- Checked offline against CIPP 11.6.0 and 11.6.1. Not yet imported into a CIPP or used on a tenant.
+
+A baseline already made from a standards template does not pick the twelve new controls up by itself. See step 9 of `DEPLOYMENT.md`: either add the new controls in the baseline editor, or migrate again and re-assign the tenants.
 
 ## 2.0.1 — 2026-12-25
 
