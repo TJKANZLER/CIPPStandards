@@ -27,13 +27,15 @@ foreach ($path in @($migrationScript, $definitionRoot)) {
 }
 
 # A classic setting with no Baselines equivalent is dropped and the Baselines default
-# applies. These three are safe only while the template value is True and the default
-# of the variable that replaced it is "no users". Anything else dropped is an error.
+# applies. Each of these is safe only while the template still holds the value shown and
+# the default of the variable that replaced it still means the same. Anything else
+# dropped is an error.
 $noUsers = '#microsoft.graph.noDeviceRegistrationMembership'
 $knownDropped = @{
-    'intuneDeviceRegLocalAdmins.disableRegisteringUsers'                 = 'registeringUsers'
-    'intuneRestrictUserDeviceJoin.disableUserDeviceJoin'                 = 'allowedToJoin'
-    'intuneRestrictUserDeviceRegistration.disableUserDeviceRegistration' = 'allowedToRegister'
+    'intuneDeviceRegLocalAdmins.disableRegisteringUsers'                 = @{ Replacement = 'registeringUsers';  TemplateValue = $true;      Default = $noUsers; Meaning = 'no users' }
+    'intuneRestrictUserDeviceJoin.disableUserDeviceJoin'                 = @{ Replacement = 'allowedToJoin';     TemplateValue = $true;      Default = $noUsers; Meaning = 'no users' }
+    'intuneRestrictUserDeviceRegistration.disableUserDeviceRegistration' = @{ Replacement = 'allowedToRegister'; TemplateValue = $true;      Default = $noUsers; Meaning = 'no users' }
+    'AdminSSPR.state'                                                    = @{ Replacement = 'allowSSPR';         TemplateValue = 'disabled'; Default = $false;   Meaning = 'off' }
 }
 
 # Stand-ins for the parts of CIPP the migration calls. Nothing is read from or written to CIPP.
@@ -90,11 +92,14 @@ foreach ($template in $result.templates) {
     foreach ($warning in $template.warnings) {
         if ($warning -match "^(?<standard>[^:]+): '(?<key>[^']+)' does not map to a V3 variable") {
             $id = "$($Matches.standard).$($Matches.key)"
-            $replacement = $knownDropped[$id]
+            $known = $knownDropped[$id]
             $value = $sources[$name].standards.($Matches.standard).($Matches.key)
-            if ($replacement -and $value -eq $true -and
-                $definitions[$Matches.standard].variables.$replacement.default -eq $noUsers) {
-                $notes.Add("$id is dropped; the Baselines default ($replacement = no users) means the same.")
+            if ($null -ne $value -and $value.PSObject.Properties.Name -contains 'value') { $value = $value.value }
+            $variable = if ($known) { $definitions[$Matches.standard].variables.($known.Replacement) }
+            if ($known -and $null -ne $variable -and
+                $value -is $known.TemplateValue.GetType() -and $value -eq $known.TemplateValue -and
+                $variable.default -is $known.Default.GetType() -and $variable.default -eq $known.Default) {
+                $notes.Add("$id is dropped; the Baselines default ($($known.Replacement) = $($known.Meaning)) means the same.")
             }
             else {
                 $errors.Add("$name / $warning")

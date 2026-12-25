@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Path $templateRoot -Force | Out-Null
 
 # Bump this to the release date whenever CHANGELOG.md gets a new entry that
 # touches template content; it becomes every template's updatedAt.
-$UpdatedAt = '2026-12-25T00:00:00.000Z'
+$UpdatedAt = '2026-12-26T00:00:00.000Z'
 
 # Fixed authoring date. Unlike $UpdatedAt above, this must NOT move on later
 # releases: it records when the Education template was first generated. Reusing
@@ -96,6 +96,17 @@ function Write-StandardsTemplate {
     $outer | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $path -Encoding utf8
 }
 
+# Starter words for the Entra custom banned password list. Generic only: no customer,
+# product or place names belong in this repository. Entra compares case-insensitively
+# and already normalises common character swaps, so plain lower-case words are enough.
+$bannedPasswordWords = @(
+    'password', 'welcome', 'letmein', 'changeme', 'qwerty', 'secret',
+    'spring', 'summer', 'autumn', 'winter',
+    'january', 'february', 'march', 'april', 'june', 'july', 'august',
+    'september', 'october', 'november', 'december',
+    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'
+)
+
 # Values are pinned to the field names and option values in CIPP's current
 # backend/Config/standards.json catalog. Empty maps represent standards without inputs.
 # Single-choice dropdowns (catalog type "autoComplete") must use New-Option: CIPP reads
@@ -150,6 +161,33 @@ $definitions = [ordered]@{
     DisableAdditionalStorageProviders     = [ordered]@{}
     SPDisableStoreAccess                  = [ordered]@{}
     SPOVersionControl                     = [ordered]@{ EnableAutoTrim = $true; ApplyToExistingSites = $false }
+    # No settings. CIPP's classic catalog offers only Remediate for this one (it has
+    # report and alert disabled there); Baselines reports on it like any other control.
+    PhishProtection                       = [ordered]@{}
+    # CIPP rewrites the whole Global meeting policy from these values, and treats a
+    # switch that is absent as OFF. Every switch is therefore set explicitly: leaving
+    # one out would silently turn that feature off. AllowExternalNonTrustedMeetingChat
+    # and AllowCloudRecording are deliberately absent: absent means CIPP keeps the
+    # tenant's current value for those two.
+    TeamsGlobalMeetingPolicy              = [ordered]@{
+        DesignatedPresenterRoleMode                = (New-Option 'Everyone' 'EveryoneUserOverride')
+        AllowAnonymousUsersToJoinMeeting           = $true
+        AllowAnonymousUsersToStartMeeting          = $false
+        AutoAdmittedUsers                          = (New-Option 'People in organization excluding guests' 'EveryoneInCompanyExcludingGuests')
+        AllowPSTNUsersToBypassLobby                = $false
+        MeetingChatEnabledType                     = (New-Option 'On for everyone' 'Enabled')
+        AllowParticipantGiveRequestControl         = $true
+        AllowExternalParticipantGiveRequestControl = $false
+    }
+    TeamsExternalFileSharing              = [ordered]@{
+        AllowGoogleDrive = $false
+        AllowShareFile   = $false
+        AllowBox         = $false
+        AllowDropBox     = $false
+        AllowEgnyte      = $false
+    }
+    TeamsChatProtection                   = [ordered]@{ FileTypeCheck = $true; UrlReputationCheck = $true }
+    AdminSSPR                             = [ordered]@{ state = (New-Option 'Disabled' 'disabled') }
 
     DisableBasicAuthSMTP                  = [ordered]@{}
     OauthConsent                          = [ordered]@{ AllowedApps = '' }
@@ -239,6 +277,29 @@ $definitions = [ordered]@{
     }
     EmptyFilterIPAllowList                = [ordered]@{}
     RestrictThirdPartyStorageServices     = [ordered]@{}
+    # Every switch is set explicitly. CIPP's code and its catalog disagree on two
+    # defaults when a switch is absent (forceToolbarPin and enableCippReporting), so
+    # an absent switch would not mean what the editor shows. Branding, webhook, custom
+    # rules and domain lists are tenant data and stay out of the template.
+    # AssignTo is AllDevices on purpose: CIPP deletes and recreates the app whenever
+    # its settings change, and only re-applies an assignment it made itself.
+    DeployCheckChromeExtension            = [ordered]@{
+        showNotifications      = $true
+        enableValidPageBadge   = $false
+        enablePageBlocking     = $true
+        forceToolbarPin        = $false
+        enableCippReporting    = $true
+        updateInterval         = 24
+        enableDebugLogging     = $false
+        enableGenericWebhook   = $false
+        domainSquattingEnabled = $true
+        AssignTo               = 'AllDevices'
+    }
+    # A neutral starter list. CIPP only ever adds words, so a tenant's own words
+    # (company, product and place names) are added in Entra and survive every run.
+    # Each word must be 4 to 16 characters: CIPP drops any that is not.
+    CustomBannedPasswordList              = [ordered]@{ BannedWords = ($bannedPasswordWords -join ',') }
+    intuneDeviceRetirementDays            = [ordered]@{ days = 90 }
 
     SmartLockout                         = [ordered]@{
         LockoutDurationInSeconds             = 60
@@ -268,6 +329,12 @@ $definitions = [ordered]@{
         personalWindowsBlocked        = $true
     }
     StaleEntraDevices                    = [ordered]@{ deviceAgeThreshold = 90; deviceDeleteThreshold = 0 }
+    # Both of these block sign-in on accounts when fixed. Deletion stays off (0) and
+    # guests who never accepted their invitation are left alone.
+    DisableGuests                        = [ordered]@{ days = 90; deleteGraceDays = 0; IncludeNeverSignedIn = $false }
+    DisableInactiveUsers                 = [ordered]@{ days = 180 }
+    TeamsEmailIntegration                = [ordered]@{ AllowEmailIntoChannel = $false }
+    DisableExternalCalendarSharing       = [ordered]@{}
     OWAAttachmentRestrictions            = [ordered]@{ ConditionalAccessPolicy = (New-Option 'Read Only (View/Edit via Office Online, no download)' 'ReadOnly') }
 
     SPDisableCustomScripts               = [ordered]@{}
@@ -301,7 +368,9 @@ $coreNames = @(
     'TeamsZAP', 'TeamsMeetingVerification', 'TeamsGuestAccess', 'TeamsDisableResourceAccounts',
     'SPDisallowInfectedFiles', 'SPAzureB2B', 'DefaultSharingLink',
     'DisableAdditionalStorageProviders', 'SPDisableStoreAccess', 'SPOVersionControl',
-    'SPDisableCustomScripts', 'DisableExchangeOnlinePowerShell', 'DisableUserSiteCreate'
+    'SPDisableCustomScripts', 'DisableExchangeOnlinePowerShell', 'DisableUserSiteCreate',
+    'PhishProtection', 'AdminSSPR',
+    'TeamsGlobalMeetingPolicy', 'TeamsExternalFileSharing', 'TeamsChatProtection'
 )
 
 $businessPremiumNames = @(
@@ -312,7 +381,8 @@ $businessPremiumNames = @(
     'IntuneComplianceSettings', 'AntiPhishPolicy', 'SafeAttachmentPolicy', 'SafeLinksPolicy',
     'MalwareFilterPolicy', 'EmptyFilterIPAllowList',
     'RestrictThirdPartyStorageServices', 'intuneDeviceRegLocalAdmins', 'DisableSelfServiceLicenses',
-    'GuestInvite', 'DisableQRCodePin'
+    'GuestInvite', 'DisableQRCodePin',
+    'DeployCheckChromeExtension', 'CustomBannedPasswordList', 'intuneDeviceRetirementDays'
 )
 
 # Education A1/A3 is a mutually exclusive alternative to the Business Premium
@@ -335,28 +405,29 @@ $enhancedNames = @(
     'DisableSMS', 'DisableVoice', 'DisableEmail', 'DisableReshare', 'sharingCapability',
     'unmanagedSync', 'DefaultPlatformRestrictions', 'StaleEntraDevices', 'AtpPolicyForO365',
     'EXODirectSend', 'DefenderCompliancePolicy', 'DisableEWS', 'intuneRestrictUserDeviceJoin',
-    'intuneRestrictUserDeviceRegistration', 'OWAAttachmentRestrictions', 'SpamFilterPolicy'
+    'intuneRestrictUserDeviceRegistration', 'OWAAttachmentRestrictions', 'SpamFilterPolicy',
+    'DisableGuests', 'DisableInactiveUsers', 'TeamsEmailIntegration', 'DisableExternalCalendarSharing'
 )
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000001' `
     -FileName 'Shoothill-Core-Foundation.json' `
     -TemplateName 'Shoothill - Core' `
-    -Description '<p>Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls. Imported unassigned and manual-only; assign to the approved Shoothill managed-tenant group after pilot validation.</p>' `
+    -Description '<p>Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls, including the sign-in page check that warns users on a copied Microsoft sign-in page. Imported unassigned and manual-only; assign to the approved Shoothill managed-tenant group after pilot validation.</p>' `
     -Standards (New-StandardsMap -Names $coreNames -Action Remediate)
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000002' `
     -FileName 'Shoothill-Business-Premium-Security.json' `
     -TemplateName 'Shoothill - Business Premium' `
-    -Description '<p>Shoothill security layer for Microsoft 365 Business Premium tenants. Includes Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls. Validate licensing, mail flow, device enrolment and customer exceptions before assignment.</p>' `
+    -Description '<p>Shoothill security layer for Microsoft 365 Business Premium tenants. Includes Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls, a starter banned-password list and the Check by CyberDrain browser extension for Windows devices in Intune. Validate licensing, mail flow, device enrolment and customer exceptions before assignment.</p>' `
     -Standards (New-StandardsMap -Names $businessPremiumNames -Action Remediate)
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000003' `
     -FileName 'Shoothill-Enhanced-Hardening-Review.json' `
     -TemplateName 'Shoothill - Enhanced' `
-    -Description '<p>Report-only candidates for customers with a corporate-device or enhanced-security profile. These settings can disrupt authentication, BYOD, public groups, external sharing, add-ins, long-running sessions, user-driven device join/registration, Exchange Web Services clients, and Direct Send mail flows. The Safe Documents setting also requires its own qualifying Microsoft 365 licence, and the Defender compliance connector requires validating device sync before any block behavior is trusted. Convert individual actions to Remediate only after customer approval and evidence of readiness.</p>' `
+    -Description '<p>Report-only candidates for customers with a corporate-device or enhanced-security profile. These settings can disrupt authentication, BYOD, public groups, external sharing, add-ins, long-running sessions, user-driven device join/registration, Exchange Web Services clients, Direct Send mail flows, email sent to Teams channels and calendars shared outside the organisation. Two controls block sign-in for members and guests who have not signed in for a long time, and must never be fixed automatically while a tenant has emergency-access or service accounts that are not excluded. The Safe Documents setting also requires its own qualifying Microsoft 365 licence, and the Defender compliance connector requires validating device sync before any block behavior is trusted. Convert individual actions to Remediate only after customer approval and evidence of readiness.</p>' `
     -Standards (New-StandardsMap -Names $enhancedNames -Action Report)
 
 Write-StandardsTemplate `

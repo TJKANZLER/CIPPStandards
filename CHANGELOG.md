@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.0 — 2026-12-26
+
+Twelve more controls. Core, Business Premium and Enhanced change, so CIPP re-imports those three; Education is unchanged apart from its date.
+
+- **Core, 37 to 42.** `PhishProtection` (warning on a copied Microsoft sign-in page), `AdminSSPR` (no self-service password reset for administrators), `TeamsGlobalMeetingPolicy` (lobby and control rules for meetings), `TeamsExternalFileSharing` (no third-party storage in Teams) and `TeamsChatProtection` (link and file checks in Teams chat).
+- **Business Premium, 23 to 26.** `DeployCheckChromeExtension` (Check by CyberDrain in Chrome and Edge on Windows devices in Intune), `CustomBannedPasswordList` (the check switched on, with 28 neutral starter words) and `intuneDeviceRetirementDays` (90 days).
+- **Enhanced, 20 to 24, report only.** `DisableInactiveUsers` (180 days), `DisableGuests` (90 days, deletion off), `TeamsEmailIntegration` and `DisableExternalCalendarSharing`.
+- `TeamsGlobalMeetingPolicy` does not take every CIS value. People without a Teams account can still join, meeting chat stays on, anyone can present and recording is not touched. `STANDARDS-MATRIX.md` lists what is enforced and what is left alone.
+- The validator now checks the new controls: every Teams meeting and extension switch stated outright, recording and external chat left unmanaged, banned words of 4 to 16 lower-case letters, guest deletion off, and the two account-blocking controls kept out of every enforced tier. It also fails if a control CIPP's classic catalog cannot report on is carried as `Report`.
+- `tools/Test-BaselineMigration.ps1` accepts one more dropped setting: `AdminSSPR.state`. Baselines replaced it with a switch whose default, off, is what the template asks for. On CIPP `16b0a7d` all four templates convert with all 106 controls.
+- Checked against the standards catalog of CIPP 11.6.0 and 11.6.1. Not yet run on a tenant.
+
+A baseline already made from a template does not pick these up by itself. See step 9 of `DEPLOYMENT.md`: either add the new controls in the baseline editor, or migrate again and re-assign the tenants.
+
 ## 2.0.1 — 2026-12-25
 
 Documentation only: `DEPLOYMENT.md` corrected after steps 1 to 4 were carried out on a live CIPP 11.6. No template changed, so CIPP has nothing to re-import.

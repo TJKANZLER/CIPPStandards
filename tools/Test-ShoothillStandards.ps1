@@ -93,9 +93,9 @@ foreach ($duplicate in $templates | Group-Object { $_.Inner.templateName } | Whe
 }
 
 $expected = [ordered]@{
-    'Shoothill - Core'             = 37
-    'Shoothill - Business Premium' = 23
-    'Shoothill - Enhanced'         = 20
+    'Shoothill - Core'             = 42
+    'Shoothill - Business Premium' = 26
+    'Shoothill - Enhanced'         = 24
     'Shoothill - Education'        = 14
 }
 foreach ($name in $expected.Keys) {
@@ -140,7 +140,11 @@ $pinnedOptions = @(
     @{ Template = $core;     Standard = 'AddDMARCToMOERA';           Field = 'RecordValue';             Value = 'v=DMARC1; p=reject;' },
     @{ Template = $business; Standard = 'intuneRequireMFA';          Field = 'state';                   Value = 'required' },
     @{ Template = $enhanced; Standard = 'unmanagedSync';             Field = 'state';                   Value = '1' },
-    @{ Template = $enhanced; Standard = 'OWAAttachmentRestrictions'; Field = 'ConditionalAccessPolicy'; Value = 'ReadOnly' }
+    @{ Template = $enhanced; Standard = 'OWAAttachmentRestrictions'; Field = 'ConditionalAccessPolicy'; Value = 'ReadOnly' },
+    @{ Template = $core;     Standard = 'AdminSSPR';                 Field = 'state';                   Value = 'disabled' },
+    @{ Template = $core;     Standard = 'TeamsGlobalMeetingPolicy';  Field = 'AutoAdmittedUsers';       Value = 'EveryoneInCompanyExcludingGuests' },
+    @{ Template = $core;     Standard = 'TeamsGlobalMeetingPolicy';  Field = 'DesignatedPresenterRoleMode'; Value = 'EveryoneUserOverride' },
+    @{ Template = $core;     Standard = 'TeamsGlobalMeetingPolicy';  Field = 'MeetingChatEnabledType';  Value = 'Enabled' }
 )
 foreach ($pin in $pinnedOptions) {
     $setting = $pin.Template.Inner.standards.($pin.Standard).($pin.Field)
@@ -166,6 +170,7 @@ if ($enhanced.StandardIds -notcontains 'AtpPolicyForO365') {
 $educationExcluded = @(
     'DisableResourceMailbox',
     'intuneRequireMFA', 'intuneDeviceReg', 'IntuneComplianceSettings', 'intuneDeviceRegLocalAdmins',
+    'intuneDeviceRetirementDays', 'DeployCheckChromeExtension', 'CustomBannedPasswordList',
     'AntiPhishPolicy', 'SafeAttachmentPolicy', 'SafeLinksPolicy',
     'SafeSendersDisable', 'DisableQRCodePin'
 )
@@ -205,6 +210,113 @@ if ($authMethods.MicrosoftAuthenticatorEnabled.value -ne $true -or
     $authMethods.MicrosoftAuthenticatorSoftwareOath -ne $true -or
     @($authMethods.PSObject.Properties.Name | Where-Object { $_ -notin @('action', 'MicrosoftAuthenticatorEnabled', 'MicrosoftAuthenticatorSoftwareOath') }).Count -gt 0) {
     $errors.Add('AuthenticationMethods must remain limited to the non-overlapping Microsoft Authenticator check.')
+}
+
+# CIPP rewrites the whole Global meeting policy and treats an absent switch as OFF, so
+# every switch has to be present as a real true/false. The two "keep the tenant's value"
+# options must stay absent: present, they would switch recording or external chat off.
+$meeting = $core.Inner.standards.TeamsGlobalMeetingPolicy
+$meetingSwitches = [ordered]@{
+    AllowAnonymousUsersToJoinMeeting           = $true
+    AllowAnonymousUsersToStartMeeting          = $false
+    AllowPSTNUsersToBypassLobby                = $false
+    AllowParticipantGiveRequestControl         = $true
+    AllowExternalParticipantGiveRequestControl = $false
+}
+foreach ($switch in $meetingSwitches.Keys) {
+    $property = $meeting.PSObject.Properties[$switch]
+    if ($null -eq $property -or $property.Value -isnot [bool] -or $property.Value -ne $meetingSwitches[$switch]) {
+        $errors.Add("TeamsGlobalMeetingPolicy.$switch must be set explicitly to $($meetingSwitches[$switch]); CIPP treats an absent switch as off.")
+    }
+}
+foreach ($unmanaged in @('AllowExternalNonTrustedMeetingChat', 'AllowCloudRecording')) {
+    if ($meeting.PSObject.Properties.Name -contains $unmanaged) {
+        $errors.Add("TeamsGlobalMeetingPolicy.$unmanaged must stay absent so CIPP keeps the tenant's current value.")
+    }
+}
+
+foreach ($provider in @('AllowGoogleDrive', 'AllowShareFile', 'AllowBox', 'AllowDropBox', 'AllowEgnyte')) {
+    $value = $core.Inner.standards.TeamsExternalFileSharing.PSObject.Properties[$provider]
+    if ($null -eq $value -or $value.Value -isnot [bool] -or $value.Value) {
+        $errors.Add("TeamsExternalFileSharing.$provider must be set explicitly to false.")
+    }
+}
+foreach ($check in @('FileTypeCheck', 'UrlReputationCheck')) {
+    if ($core.Inner.standards.TeamsChatProtection.$check -isnot [bool] -or -not $core.Inner.standards.TeamsChatProtection.$check) {
+        $errors.Add("TeamsChatProtection.$check must be true.")
+    }
+}
+
+# CIPP's code and catalog disagree on the default of two of these switches when absent,
+# so all of them must be present. Anything tenant-specific stays out of the template.
+$extension = $business.Inner.standards.DeployCheckChromeExtension
+$extensionSwitches = [ordered]@{
+    showNotifications      = $true
+    enableValidPageBadge   = $false
+    enablePageBlocking     = $true
+    forceToolbarPin        = $false
+    enableCippReporting    = $true
+    enableDebugLogging     = $false
+    enableGenericWebhook   = $false
+    domainSquattingEnabled = $true
+}
+foreach ($switch in $extensionSwitches.Keys) {
+    $property = $extension.PSObject.Properties[$switch]
+    if ($null -eq $property -or $property.Value -isnot [bool] -or $property.Value -ne $extensionSwitches[$switch]) {
+        $errors.Add("DeployCheckChromeExtension.$switch must be set explicitly to $($extensionSwitches[$switch]).")
+    }
+}
+if ($extension.AssignTo -ne 'AllDevices') {
+    $errors.Add('DeployCheckChromeExtension.AssignTo must be AllDevices: CIPP recreates the app when its settings change and only re-applies an assignment it made itself.')
+}
+foreach ($tenantField in @('customGroup', 'customRulesUrl', 'webhookUrl', 'webhookEvents', 'urlAllowlist', 'protectedDomains',
+        'companyName', 'productName', 'supportEmail', 'supportUrl', 'privacyPolicyUrl', 'aboutUrl', 'primaryColor', 'logoUrl')) {
+    if ($extension.PSObject.Properties.Name -contains $tenantField) {
+        $errors.Add("DeployCheckChromeExtension.$tenantField is tenant data and must not be in the template.")
+    }
+}
+
+# Entra accepts banned words of 4 to 16 characters and CIPP silently drops the rest.
+$bannedWords = @("$($business.Inner.standards.CustomBannedPasswordList.BannedWords)" -split '[,;\r\n]+' | Where-Object { $_ })
+if ($bannedWords.Count -lt 1 -or $bannedWords.Count -gt 1000) {
+    $errors.Add("CustomBannedPasswordList must hold between 1 and 1000 words but has $($bannedWords.Count).")
+}
+foreach ($word in $bannedWords) {
+    if ($word -cnotmatch '^[a-z]{4,16}$') {
+        $errors.Add("CustomBannedPasswordList word '$word' must be 4 to 16 lower-case letters.")
+    }
+}
+foreach ($duplicate in $bannedWords | Group-Object | Where-Object Count -gt 1) {
+    $errors.Add("CustomBannedPasswordList repeats the word '$($duplicate.Name)'.")
+}
+
+$retirementDays = $business.Inner.standards.intuneDeviceRetirementDays.days
+if ($retirementDays -isnot [int] -and $retirementDays -isnot [long] -or $retirementDays -lt 30 -or $retirementDays -gt 270) {
+    $errors.Add("intuneDeviceRetirementDays.days must be a number from 30 to 270, the range Intune accepts.")
+}
+
+# These block sign-in on accounts when fixed and take no exclusions in a template, so
+# they may only ever ship in the report-only Enhanced template, with deletion off.
+foreach ($accountControl in @('DisableGuests', 'DisableInactiveUsers')) {
+    foreach ($template in @($core, $business, $education)) {
+        if ($template.StandardIds -contains $accountControl) {
+            $errors.Add("$accountControl must not appear in $($template.Inner.templateName); it blocks sign-in on accounts and belongs in the report-only Enhanced template.")
+        }
+    }
+    if ($enhanced.StandardIds -notcontains $accountControl) {
+        $errors.Add("$accountControl should be in the Enhanced template.")
+    }
+}
+$guests = $enhanced.Inner.standards.DisableGuests
+if ($guests.deleteGraceDays -ne 0 -or $guests.IncludeNeverSignedIn -isnot [bool] -or $guests.IncludeNeverSignedIn -or $guests.days -lt 90) {
+    $errors.Add('DisableGuests must keep deletion off (deleteGraceDays 0), leave never-signed-in guests alone and use at least 90 days.')
+}
+if ($enhanced.Inner.standards.DisableInactiveUsers.days -lt 180) {
+    $errors.Add('DisableInactiveUsers must use at least 180 days.')
+}
+$channelEmail = $enhanced.Inner.standards.TeamsEmailIntegration.PSObject.Properties['AllowEmailIntoChannel']
+if ($null -eq $channelEmail -or $channelEmail.Value -isnot [bool] -or $channelEmail.Value) {
+    $errors.Add('TeamsEmailIntegration.AllowEmailIntoChannel must be set explicitly to false.')
 }
 
 $allJson = @(Get-ChildItem -LiteralPath $RepositoryRoot -Filter '*.json' -File -Recurse)
@@ -247,6 +359,12 @@ if ($CippStandardsCatalogPath) {
                     if ($catalogById[$standard.Name].disabledFeatures.remediate -eq $true -and
                         @($standard.Value.action.value) -contains 'Remediate') {
                         $errors.Add("CIPP cannot remediate $($standard.Name); $($template.Inner.templateName) must use Report for it.")
+                    }
+                    # The classic editor offers no Report action for these, so a template
+                    # carrying one as Report holds an action CIPP itself would never save.
+                    if ($catalogById[$standard.Name].disabledFeatures.report -eq $true -and
+                        @($standard.Value.action.value) -contains 'Report') {
+                        $errors.Add("CIPP's classic catalog cannot report on $($standard.Name); $($template.Inner.templateName) must use Remediate for it.")
                     }
                     if ($catalogById[$standard.Name].disabledFeatures.remediate -eq $true -and $standard.Name -notin $remediationUnavailable) {
                         $errors.Add("$($standard.Name) has remediation disabled in the CIPP catalog but is missing from the remediationUnavailable list.")

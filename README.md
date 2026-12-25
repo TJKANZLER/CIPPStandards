@@ -6,10 +6,10 @@ Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports 
 
 | Template | Controls | Meant to be | Use it for |
 |---|---:|---|---|
-| `Shoothill - Core` | 37 | Enforced | Every managed tenant |
-| `Shoothill - Business Premium` | 23 | Enforced | Business Premium or equivalent |
+| `Shoothill - Core` | 42 | Enforced | Every managed tenant |
+| `Shoothill - Business Premium` | 26 | Enforced | Business Premium or equivalent |
 | `Shoothill - Education` | 14 | Enforced | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
-| `Shoothill - Enhanced` | 20 | Reported only | Stricter controls that need customer approval first |
+| `Shoothill - Enhanced` | 24 | Reported only | Stricter controls that need customer approval first |
 
 Every template arrives unassigned and set to run manually, so importing them changes no tenant. Brought into Baselines, every control starts as report only: CIPP shows what differs and changes nothing until automatic fixing is switched on for that control.
 
@@ -79,3 +79,4 @@ Each check prints every error it finds and exits non-zero. Review the suite quar
 - [Add or Edit Baseline](https://docs.cipp.app/user-documentation/tenant/baselines/template)
 - [Baseline Alignment](https://docs.cipp.app/user-documentation/tenant/baselines/alignment)
 - [CIPP standards catalog](https://github.com/CyberDrain/CIPP/blob/main/backend/Config/standards.json)
+- Microsoft: [administrator password reset policy](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sspr-policy#administrator-reset-policy-differences) · [custom banned passwords](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-password-ban-bad) · [Intune device clean-up rules](https://learn.microsoft.com/en-us/intune/governance/configure-cleanup-rules)

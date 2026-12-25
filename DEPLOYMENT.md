@@ -42,17 +42,18 @@ Migrating needs permission to edit baselines and access to all tenants.
 6. Leave the option about migrated drift templates switched off. There are no drift templates here.
 7. Select **Migrate 4 templates**. Each of the four should show **Migrated**, and the list of baselines shows **Report** in the **Remediation** column for each.
 
-Each template becomes a baseline with the same name and the same number of controls: 37, 23, 14 and 20. It has one stage called **Default**, automatic fixing is off on every control, and **Disable Scheduled Runs** is on, so it does nothing until someone runs it. In place of tenants it carries the placeholder `Exported Template`.
+Each template becomes a baseline with the same name and the same number of controls: 42, 26, 14 and 24. It has one stage called **Default**, automatic fixing is off on every control, and **Disable Scheduled Runs** is on, so it does nothing until someone runs it. In place of tenants it carries the placeholder `Exported Template`.
 
 A stored template that already has tenants assigned brings them with it. CIPP matches them by tenant ID, so a tenant whose default domain has changed since it was assigned is still found.
 
 Expect these notes in the preview. None needs action:
 
 - on every template, that it was assigned to the `Template Tenant` placeholder and that run-manually was carried over;
+- on Core, that `state` was dropped from `AdminSSPR`;
 - on Business Premium, that `disableRegisteringUsers` was dropped from `intuneDeviceRegLocalAdmins`;
 - on Enhanced, that `disableUserDeviceJoin` and `disableUserDeviceRegistration` were dropped from the two device-restriction controls.
 
-Baselines replaced those three switches with a choice that defaults to no users, which is what the switches were set to. Any other note about a dropped setting or a skipped control is unexpected: stop and check it. `tools/Test-BaselineMigration.ps1` shows the same notes before anything is done in CIPP.
+Baselines replaced those three switches with a choice that defaults to no users, which is what the switches were set to. It replaced the `AdminSSPR` setting with a switch that defaults to off, which is what the template asks for. Any other note about a dropped setting or a skipped control is unexpected: stop and check it. `tools/Test-BaselineMigration.ps1` shows the same notes before anything is done in CIPP.
 
 ## 4. Assign tenants
 
@@ -119,9 +120,9 @@ Which controls to fix automatically:
 | Baseline | Automatic fixing |
 |---|---|
 | Core | All except `AddDMARCToMOERA` |
-| Business Premium | All 23 |
+| Business Premium | All 26 |
 | Education A1-A3 | All 14 |
-| Enhanced | None, until a control is approved for that customer (see *Enhanced hardening*) |
+| Enhanced | None, until a control is approved for that customer (see *Enhanced hardening*). Never use **Set all standards to** on this baseline |
 
 Automatic fixing sets each control to the template's value whichever direction that is from the tenant's current setting, and puts it back after any later manual change.
 
@@ -136,6 +137,10 @@ Check these Core effects first:
 - `UserSubmissions` enables reporting to Microsoft and clears any custom reporting mailbox addresses already configured.
 - `AuthenticationMethods` targets Microsoft Authenticator at all users, replacing any group-scoped targeting.
 - `AddDMARCToMOERA` only reports. CIPP cannot create the record, so a missing DMARC record on the `onmicrosoft.com` domain has to be added by hand.
+- `TeamsGlobalMeetingPolicy` rewrites the tenant's default meeting policy. Guests, people from other organisations and dial-in callers now wait in the lobby, and an external participant can no longer be given control of a shared screen. Tell the customer before it is enforced, and record a tenant override for one that relies on either. It also switches back on anything the template states as on: joining without a Teams account, meeting chat for everyone, anyone presenting, and colleagues giving each other control. A customer who has deliberately switched one of those off needs a tenant override first.
+- `TeamsExternalFileSharing` removes Google Drive, ShareFile, Box, Dropbox and Egnyte from the storage users can add in Teams. Check whether anyone uses one.
+- `AdminSSPR` stops administrators resetting their own password. Confirm the tenant has a second administrator or an emergency-access account, and that our partner access can reset an administrator, before it is enforced.
+- `PhishProtection` changes the tenant's sign-in page styling. It appends to any styling already there. It needs the CIPP address to be set under **CIPP Settings** and reachable from the internet, because the warning service calls back to it. Tenants without a licence that includes company branding are skipped. After enforcing, open the tenant's sign-in page in a private window and confirm it looks as before.
 
 ### Before enforcing Business Premium
 
@@ -153,7 +158,9 @@ Confirm Business Premium or equivalent licences first. Then specifically test:
 - required third-party storage providers;
 - any user relying on QR Code Pin sign-in (frontline/shared-device scenarios) before `DisableQRCodePin` runs;
 - confirm the Billing Administrator GDAP role is present before `DisableSelfServiceLicenses` runs, and confirm no legitimate self-service license/trial workflow depends on the current behavior;
-- confirm `GuestInvite`'s `adminsGuestInvitersAndAllMembers` value doesn't block a guest-inviting workflow the tenant relies on today.
+- confirm `GuestInvite`'s `adminsGuestInvitersAndAllMembers` value doesn't block a guest-inviting workflow the tenant relies on today;
+- the Check by CyberDrain browser extension on a pilot group of Windows devices (see below);
+- a password change that uses one of the banned words, to confirm it is refused.
 
 The named anti-spam policy stays in Enhanced with automatic fixing off. Compare it with any Microsoft Standard/Strict preset security policies and existing custom policies before switching it on; do not create two competing priority-zero policies.
 
@@ -163,6 +170,9 @@ Before automatic fixing is first switched on, also account for these effects:
 - `EmptyFilterIPAllowList` empties the connection-filter IP allow list. Check for third-party mail gateways and phishing-simulation senders that rely on it.
 - `intuneRequireMFA` sets the Entra device setting that requires MFA to register or join devices. Microsoft requires that setting to be off once a Conditional Access policy using the Register or join devices user action is enforced, so change this control to `Not required (enforce with Conditional Access)` at the same time as that policy is enforced, not before.
 - `GuestInvite` sets who can invite guests to admins, guest inviters and all members. That widens a tenant currently restricted to admins or to nobody.
+- `DeployCheckChromeExtension` creates an Intune app called `Check by CyberDrain - Browser Extension` and assigns it as required to **all devices**. Every Windows device in Intune then has the extension forced into Chrome and Edge, where it blocks pages that imitate the Microsoft sign-in page. To pilot it first, use **Create Tenant Override** on the control and set **Assign to Custom Group** with the pilot group's name, then remove the override to roll out. Do not assign the app by hand in Intune: CIPP deletes and recreates the app when its settings change, and a hand-made assignment is lost. Where an application-control product is installed, check that it allows the Intune install script.
+- `CustomBannedPasswordList` switches on the Entra custom banned password list and adds 28 neutral words. It never removes a word. Add the customer's own words (company, product and place names) in Entra under **Authentication methods → Password protection**; CIPP keeps them.
+- `intuneDeviceRetirementDays` sets the Intune device clean-up rule for all platforms to 90 days. A device that has not checked in for 90 days is hidden from the Intune admin centre and its reports. Microsoft documents that nothing is done to the device (no wipe or retire), that it reappears if it checks in before its device certificate expires, and that it stays in Entra ID. If the tenant also has a clean-up rule for one platform, Intune applies whichever has fewer days.
 
 Enforce only after exceptions have an owner, reason, approval, and review date.
 
@@ -189,6 +199,11 @@ The Enhanced baseline is evidence gathering, not a universal service baseline. O
 Safe Documents is deliberately isolated here because it is not included in Defender for Office 365 Plan 1 or Plan 2. Verify the tenant has a qualifying Microsoft 365 product before enabling that standard.
 
 Before switching automatic fixing on for any of the following, complete the specific validation each one needs:
+
+- `DisableInactiveUsers` — read the report first. It lists every cloud-only member who has not signed in for 180 days, including accounts that have never signed in. Emergency-access accounts, service accounts and staff on long leave all appear. The control must not be switched on for a tenant until every account that has to stay enabled is excluded. CIPP 11.6.1 gives the control an excluded-users setting in Baselines for this; if the control in the baseline editor does not offer it, leave automatic fixing off and act on the report by hand. An account an administrator re-enabled in the last seven days is left alone. Accounts synced from on-premises Active Directory are always skipped.
+- `DisableGuests` — read the report with the customer. Blocking a guest stops their access to every team and shared file. Deletion is off in the template; leave it off.
+- `TeamsEmailIntegration` — list what emails a Teams channel today: alerts, scanners, forwarded mail, suppliers. All of it stops.
+- `DisableExternalCalendarSharing` — check for users who share a calendar with someone outside the organisation, such as an external assistant or a partner firm.
 
 - `intuneRestrictUserDeviceJoin` / `intuneRestrictUserDeviceRegistration` — confirm the tenant provisions every device through Autopilot or another admin-driven path; the default value blocks all user-initiated device join and registration.
 - `DisableEWS` — confirm no backup vendor, LOB integration, or Outlook build older than 16.0.19127 depends on Exchange Web Services.
