@@ -2,7 +2,7 @@
 
 These templates run through **Baselines**, which replaced the classic Standards and Drift pages in CIPP 11.6. A baseline only reports until automatic fixing is switched on for a control, so nothing here changes a tenant before step 7.
 
-> Steps 2 and 3 were carried out on our own CIPP (11.6) on 25 December 2026 and went as described. Steps 4 to 10 were written from CIPP's Baselines documentation and source and have not all been done here yet. If a screen differs from what is described, follow the screen and correct this guide.
+> Steps 1 to 4 were carried out on our own CIPP (11.6) on 25 December 2026 and went as described. Steps 5 to 10 were written from CIPP's Baselines documentation and source and have not been done here yet. If a screen differs from what is described, follow the screen and correct this guide.
 
 ## Before you start
 
@@ -17,6 +17,8 @@ Deploy the Shoothill Conditional Access baseline separately. In particular, comp
 The repository must be registered as a template source. To add it, open **Tools → Catalog**, select **Add Source**, and enter `TJKANZLER/CIPPStandards`.
 
 Then open **Tools → Template Library**, choose the repository under **Community Repository**, leave the branch as `main`, and select **Submit**. CIPP imports the four templates and re-imports them every seven days.
+
+To re-import the same day, open **Tools → Scheduler**, find the task `CIPP Template TJKANZLER/CIPPStandards`, and choose **Run Now** from its actions menu.
 
 They are stored as classic Standards templates, assigned to the placeholder `Template Tenant` and set to run manually. Importing changes no tenant. With Baselines switched on, CIPP hides the Standards pages, but the stored templates are still updated by the weekly import and are what step 3 reads.
 
@@ -56,9 +58,12 @@ Baselines replaced those three switches with a choice that defaults to no users,
 
 For each baseline the tenant needs:
 
-1. Open the baseline in the editor with **Edit Baseline**.
-2. Under **Assigned Tenants**, remove `Exported Template` and pick the tenant or tenant group.
-3. Select **Save Baseline**. CIPP offers a check of the assigned tenants, which makes no changes.
+1. Open **Baselines**, open the actions menu on the baseline's row and choose **Edit Baseline**.
+2. Under **Assigned Tenants**, pick the tenant or tenant group, then remove `Exported Template`.
+3. Check that **Disable Scheduled Runs** is still on and that the stage shows **Auto-remediate (0)**.
+4. Select **Save Baseline** and then **Confirm**.
+
+Assigning changes nothing on the tenant. Saving does not start a run, the twice-daily run skips a baseline with **Disable Scheduled Runs** on, and a run corrects only a control that has automatic fixing switched on or that someone has chosen to fix in step 7.
 
 | Baseline | Assign to |
 |---|---|
@@ -192,9 +197,9 @@ Before switching automatic fixing on for any of the following, complete the spec
 
 ## 9. When a template changes in this repository
 
-The weekly import updates the stored Standards template, not the baseline. To bring a change across, select **Migrate from Standards** again: a template that has changed shows **Will update**.
+The weekly import updates the stored Standards template, not the baseline. **Run Now** in step 1 imports a change the same day. To bring the change across, select **Migrate from Standards** again: a template that has changed shows **Will update**, and **Updated** once it is done.
 
-Updating keeps the deviations already accepted or denied, and nothing else. CIPP rebuilds the baseline from the stored template, so it comes back as it first arrived: one **Default** stage, automatic fixing off on every control, the `Enforce` stage gone, and `Exported Template` in place of the assigned tenants. Nothing is checked or fixed on any tenant until the tenants are assigned again.
+Updating keeps the deviations already accepted or denied, and nothing else. CIPP rebuilds the baseline from the stored template, so it comes back as it first arrived: one **Default** stage, automatic fixing off on every control, the `Enforce` stage gone, and the tenants reset to the ones on the stored template. Tenants picked in the baseline editor are not on the stored template, so the baseline comes back with `Exported Template`, and nothing is checked or fixed on any tenant until they are assigned again.
 
 So for a small change, make the same edit in the baseline editor and clear that template's tick. Update a baseline in full only when the change is too large to repeat by hand, and note its tenants and automatic-fixing choices first.
 

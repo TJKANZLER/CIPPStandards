@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1 — 2026-12-25
+
+Documentation only: `DEPLOYMENT.md` corrected after steps 1 to 4 were carried out on a live CIPP 11.6. No template changed, so CIPP has nothing to re-import.
+
+- **Save Baseline** asks for confirmation and does not start a run. The guide said CIPP offers a check of the assigned tenants.
+- Assigning a tenant changes nothing on it, and the guide now says why.
+- **Run Now** on the `CIPP Template` task under **Tools → Scheduler** re-imports the templates the same day.
+- Migrating a changed template again resets the baseline's tenants to the ones on the stored template. That is `Exported Template` only when the tenants were picked in the baseline editor.
+
 ## 2.0.0 — 2026-12-25
 
 One template per tier, run through CIPP Baselines. The four tier templates keep their settings and IDs and get shorter names, so CIPP re-imports all four.

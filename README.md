@@ -22,7 +22,7 @@ This is the short version. [DEPLOYMENT.md](DEPLOYMENT.md) has every step and the
 1. **Get the templates into CIPP.** Open **Tools → Template Library**, choose `TJKANZLER/CIPPStandards` under **Community Repository**, and select **Submit**. CIPP imports all four and re-imports them every seven days.
 2. **Turn on Baselines.** Open **CIPP Settings**, switch to **Features**, and choose **Enable Feature** on the **Baselines** row. This hides the classic Standards pages.
 3. **Bring the templates across.** Open **Baselines**, the **Baselines** tab, and select **Migrate from Standards**. Keep the four `Shoothill` templates ticked, leave **Import everything as report-only (recommended)** switched on, and select **Migrate 4 templates**.
-4. **Assign tenants.** Open each baseline, pick the tenants under **Assigned Tenants**, and select **Save Baseline**.
+4. **Assign tenants.** Open each baseline with **Edit Baseline**, pick the tenants under **Assigned Tenants**, and select **Save Baseline**. Assigning changes nothing on the tenant.
 5. **Check the tenant.** On the **Alignment** tab, select the tenant and then **Run All Assigned Baselines**. Nothing is changed. **What-If Report** gives a preview to share with the customer.
 6. **Enforce.** Agree the differences with the customer, work through the tier's checklist in DEPLOYMENT.md, then switch on automatic fixing.
 
