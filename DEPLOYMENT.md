@@ -2,7 +2,7 @@
 
 These templates run through **Baselines**, which replaced the classic Standards and Drift pages in CIPP 11.6. A baseline only reports until automatic fixing is switched on for a control, so nothing here changes a tenant before step 7.
 
-> Steps 1, 2 and 4 were carried out on our own CIPP (11.6) on 25 December 2026 and went as described. Steps 3 and 9 have been run with CIPP's own import code against stand-in tables (`tools/Test-ShoothillBaselines.ps1`), not yet in CIPP. Steps 5 to 8 and 10 were written from CIPP's Baselines documentation and source and have not been done here yet. If a screen differs from what is described, follow the screen and correct this guide.
+> Steps 1 to 4 have been carried out on our own CIPP (11.6): steps 1 and 2 on 25 December 2026, and steps 3 and 4 on 26 December 2026 with the four tiers and the DLP add-on. Step 9 has been run with CIPP's own import code against stand-in tables (`tools/Test-ShoothillBaselines.ps1`), and in CIPP only as far as importing an unchanged file again, which it skipped. Steps 5 to 8 and 10 were written from CIPP's Baselines documentation and source and have not been done here yet. If a screen differs from what is described, follow the screen and correct this guide.
 
 ## Before you start
 
@@ -37,9 +37,11 @@ Turning Baselines on hides the classic Standards and Drift pages and stops their
 The baselines are the files in `BaselineTemplate/`. CIPP imports each one from its catalog. Importing needs permission to edit baselines.
 
 1. Open **Baselines** and select the **Baselines** tab.
-2. Select **Browse Catalog**. The flyout lists the baseline files of every repository on the Catalog page.
+2. Select **Browse Catalog**. The flyout lists the files of every repository on the Catalog page, and other template files appear in it with the type **Other**. Search for `Shoothill` to see only these eight.
 3. Select **Import** on each baseline wanted. CIPP answers that the baseline was imported and that it arrives assigned to the `Exported Template` placeholder.
-4. Open each imported baseline with **Edit Baseline**, switch **Disable Scheduled Runs** on, select **Save Baseline** and then **Confirm**.
+4. Open each imported baseline with **Edit Baseline**, switch **Disable Scheduled Runs** on, select **Save Baseline** and then **Confirm**. Wait for the page to finish loading first, and check that the switch is still on before saving: a switch set while the page loads goes back to off.
+
+The save dialog says the baseline is synchronized from this repository and that saving keeps the changes in CIPP only. That is right: which customers are assigned must never reach this repository. If the dialog offers to save to GitHub, leave that off.
 
 Do not leave step 4 for later. CIPP gives an imported baseline scheduled runs. With only the placeholder assigned nothing runs, but the switch must be on before any tenant is assigned, or CIPP starts checking that tenant twice a day without being asked.
 
@@ -66,7 +68,7 @@ The tier baselines are made from the templates in `StandardsTemplateV2/` by CIPP
 
 Baselines replaced those three switches with a choice that defaults to no users, which is what the switches were set to. It replaced the `AdminSSPR` setting with a switch that defaults to off, which is what the template asks for. `tools/Test-BaselineMigration.ps1` fails if anything else is dropped.
 
-Do not use **Migrate from Standards** for these templates. It makes a baseline of the same name that is not linked to this repository, so the tier is then in CIPP twice and the catalog can update only one of them. The flyout ticks the four stored `Shoothill` templates every time it is opened: close it without migrating.
+Do not use **Migrate from Standards** for these templates. It makes a baseline of the same name that is not linked to this repository, so the tier is then in CIPP twice and the catalog can update only one of them. The catalog may show **Update Available** on a tier whose copy in CIPP was made that way, but **Import** then adds a second, linked baseline beside it. Assign the linked one, check it, and delete the unlinked one, which has nothing under **Synced From**. The flyout ticks the four stored `Shoothill` templates every time it is opened: close it without migrating.
 
 ## 4. Assign tenants
 

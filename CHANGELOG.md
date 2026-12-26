@@ -9,6 +9,7 @@ Baseline files, new in this release. Each tier is now a file that CIPP's **Basel
 - **CIPP imports a baseline with scheduled runs on.** `DEPLOYMENT.md` has them switched off before any tenant is assigned.
 - `tools/New-ShoothillBaselines.ps1` makes the files: the tiers with CIPP's own conversion code, the add-ons from the template files they point at. `tools/Test-ShoothillBaselines.ps1` checks them and runs CIPP's own import code on each: a first import, the same file again, and a changed file after tenants have been assigned.
 - The stray-file check now also finds a JSON file in a hidden folder or with an ending such as `.JSON`, both of which CIPP is handed.
+- Imported into our own CIPP on 26 December 2026: the four tiers and the DLP add-on, all report only with scheduled runs off. `DEPLOYMENT.md` corrected from that run. Nothing has been run on a tenant.
 
 Twelve more controls. Core, Business Premium and Enhanced change, so CIPP re-imports those three; Education is unchanged apart from its date.
 
