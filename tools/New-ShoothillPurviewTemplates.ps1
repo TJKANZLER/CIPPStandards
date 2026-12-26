@@ -51,14 +51,13 @@ function Write-TemplateRow {
 # Sensitivity labels
 # ---------------------------------------------------------------------------------------
 
-# One publishing policy for all four labels. Each label template names it, so whichever
-# label reaches a tenant first creates the policy and the others add themselves to it.
-# It publishes to everyone, sets no default label and does not make labelling mandatory.
-$labelPolicy = [ordered]@{
-    Name             = 'Shoothill - Sensitivity labels'
-    Comment          = 'Publishes the four Shoothill starter labels to everyone. No default label. Labelling is not mandatory.'
-    ExchangeLocation = 'All'
-}
+# Each label is published by a policy of its own, to everyone, with no default label and
+# no mandatory labelling. One shared policy would be tidier, but CIPP would then have to
+# add the second, third and fourth label to a policy that already exists, and it sends
+# the policy's location again whenever it does that. Whether Microsoft accepts "everyone"
+# for a policy that already covers everyone has not been seen, and a refusal would leave
+# three labels unpublished. With a policy each, a label's first deployment only ever
+# creates things, so the four can be created in any order.
 
 function Write-LabelTemplate {
     param(
@@ -94,7 +93,11 @@ function Write-LabelTemplate {
         $body.ApplyContentMarkingFooterFontColor = '#000000'
         $body.ApplyContentMarkingFooterMargin = 15
     }
-    $body.PolicyParams = $labelPolicy
+    $body.PolicyParams = [ordered]@{
+        Name             = "Shoothill - Publish $DisplayName"
+        Comment          = "Publishes the Shoothill starter label $DisplayName to everyone. No default label. Labelling is not mandatory."
+        ExchangeLocation = 'All'
+    }
     Write-TemplateRow -Folder $labelRoot -PartitionKey 'SensitivityLabelTemplate' -Guid $Guid -FileName $FileName -Body $body
 }
 
@@ -176,7 +179,8 @@ Write-TemplateRow -Folder $dlpRoot -PartitionKey 'DlpCompliancePolicyTemplate' -
         ExchangeLocation   = 'All'
         SharePointLocation = 'All'
         OneDriveLocation   = 'All'
-        # The counts are Microsoft's own: 1 to 9 is a low count, 10 or more a high one.
+        # The split at 10 is Microsoft's own. Its U.K. templates stop counting at 500; the
+        # high-count rule here has no upper limit, so nothing above 500 is missed.
         RuleParams         = @(
             New-DlpRule -Name 'Shoothill - UK data shared outside - low count' -MinCount '1' -MaxCount '9' -Severity Low `
                 -Comment 'One to nine card numbers or UK personal identifiers going outside the organisation. Recorded only.'

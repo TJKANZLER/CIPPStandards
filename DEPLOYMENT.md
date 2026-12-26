@@ -2,7 +2,7 @@
 
 These templates run through **Baselines**, which replaced the classic Standards and Drift pages in CIPP 11.6. A baseline only reports until automatic fixing is switched on for a control, so nothing here changes a tenant before step 7.
 
-> Steps 1 to 4 were carried out on our own CIPP (11.6) on 25 December 2026 and went as described. Steps 5 to 10 were written from CIPP's Baselines documentation and source and have not been done here yet. If a screen differs from what is described, follow the screen and correct this guide.
+> Steps 1, 2 and 4 were carried out on our own CIPP (11.6) on 25 December 2026 and went as described. Steps 3 and 9 have been run with CIPP's own import code against stand-in tables (`tools/Test-ShoothillBaselines.ps1`), not yet in CIPP. Steps 5 to 8 and 10 were written from CIPP's Baselines documentation and source and have not been done here yet. If a screen differs from what is described, follow the screen and correct this guide.
 
 ## Before you start
 
@@ -16,11 +16,13 @@ Deploy the Shoothill Conditional Access baseline separately. In particular, comp
 
 The repository must be registered as a template source. To add it, open **Tools → Catalog**, select **Add Source**, and enter `TJKANZLER/CIPPStandards`.
 
-Then open **Tools → Template Library**, choose the repository under **Community Repository**, leave the branch as `main`, and select **Submit**. CIPP imports the four templates and re-imports them every seven days.
+Then open **Tools → Template Library**, choose the repository under **Community Repository**, leave the branch as `main`, and select **Submit**. CIPP imports the templates and re-imports them every seven days.
 
 To re-import the same day, open **Tools → Scheduler**, find the task `CIPP Template TJKANZLER/CIPPStandards`, and choose **Run Now** from its actions menu.
 
-They are stored as classic Standards templates, assigned to the placeholder `Template Tenant` and set to run manually. Importing changes no tenant. With Baselines switched on, CIPP hides the Standards pages, but the stored templates are still updated by the weekly import and are what step 3 reads.
+The four tier templates are stored as classic Standards templates, assigned to the placeholder `Template Tenant` and set to run manually. Importing changes no tenant. With Baselines switched on, CIPP hides the Standards pages and nothing runs those stored templates. The baselines in step 3 are made from them in this repository, not in CIPP.
+
+The weekly import is also handed the baseline files in `BaselineTemplate/`. It cannot import a baseline and reports each of those files as not imported. That is expected: baselines come in through step 3.
 
 ## 2. Turn on Baselines (once)
 
@@ -30,38 +32,49 @@ They are stored as classic Standards templates, assigned to the placeholder `Tem
 
 Turning Baselines on hides the classic Standards and Drift pages and stops their scheduled runs. The stored Standards templates are not changed. Turning the feature off again brings the Standards pages and their schedules back as they were.
 
-## 3. Bring the templates into Baselines
+## 3. Bring the baselines in
 
-Migrating needs permission to edit baselines and access to all tenants.
+The baselines are the files in `BaselineTemplate/`. CIPP imports each one from its catalog. Importing needs permission to edit baselines.
 
 1. Open **Baselines** and select the **Baselines** tab.
-2. Select **Migrate from Standards**. The flyout lists every stored Standards template, with the ones it can convert already ticked. Nothing is changed yet.
-3. Leave the four `Shoothill` templates ticked and clear the tick on anything else.
-4. Read the notes under each template.
-5. Leave **Import everything as report-only (recommended)** switched on. With it off, every Core, Business Premium and Education control starts correcting tenants on the first run.
-6. Leave the option about migrated drift templates switched off. There are no drift templates here.
-7. Select **Migrate 4 templates**. Each of the four should show **Migrated**, and the list of baselines shows **Report** in the **Remediation** column for each.
+2. Select **Browse Catalog**. The flyout lists the baseline files of every repository on the Catalog page.
+3. Select **Import** on each baseline wanted. CIPP answers that the baseline was imported and that it arrives assigned to the `Exported Template` placeholder.
+4. Open each imported baseline with **Edit Baseline**, switch **Disable Scheduled Runs** on, select **Save Baseline** and then **Confirm**.
 
-Each template becomes a baseline with the same name and the same number of controls: 42, 26, 14 and 24. It has one stage called **Default**, automatic fixing is off on every control, and **Disable Scheduled Runs** is on, so it does nothing until someone runs it. In place of tenants it carries the placeholder `Exported Template`.
+Do not leave step 4 for later. CIPP gives an imported baseline scheduled runs. With only the placeholder assigned nothing runs, but the switch must be on before any tenant is assigned, or CIPP starts checking that tenant twice a day without being asked.
 
-A stored template that already has tenants assigned brings them with it. CIPP matches them by tenant ID, so a tenant whose default domain has changed since it was assigned is still found.
+| Baseline | Controls | Use it for |
+|---|---:|---|
+| `Shoothill - Core` | 42 | Every managed tenant |
+| `Shoothill - Business Premium` | 26 | Business Premium or equivalent |
+| `Shoothill - Education` | 14 | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
+| `Shoothill - Enhanced` | 24 | Stricter controls that need customer approval first |
+| `Shoothill - Add-on: Sensitivity labels` | 4 | Customers who have agreed to the four sensitivity labels |
+| `Shoothill - Add-on: DLP simulation` | 1 | Customers who have agreed to the DLP policy in simulation |
+| `Shoothill - Add-on: Keep email for 7 years` | 1 | Customers who have agreed to keep email for 7 years |
+| `Shoothill - Add-on: Keep files for 7 years` | 1 | Customers who have asked to keep files for 7 years |
 
-Expect these notes in the preview. None needs action:
+Each arrives with one stage called **Default**, and automatic fixing and alerts off on every control. The list of baselines shows **Report** in the **Remediation** column for each.
 
-- on every template, that it was assigned to the `Template Tenant` placeholder and that run-manually was carried over;
-- on Core, that `state` was dropped from `AdminSSPR`;
-- on Business Premium, that `disableRegisteringUsers` was dropped from `intuneDeviceRegLocalAdmins`;
-- on Enhanced, that `disableUserDeviceJoin` and `disableUserDeviceRegistration` were dropped from the two device-restriction controls.
+An add-on holds the controls for one decision a customer makes. Read [DATA-PROTECTION.md](DATA-PROTECTION.md) before assigning one. Importing an add-on also brings the templates it points at, so it does not depend on the weekly import having run.
 
-Baselines replaced those three switches with a choice that defaults to no users, which is what the switches were set to. It replaced the `AdminSSPR` setting with a switch that defaults to off, which is what the template asks for. Any other note about a dropped setting or a skipped control is unexpected: stop and check it. `tools/Test-BaselineMigration.ps1` shows the same notes before anything is done in CIPP.
+The tier baselines are made from the templates in `StandardsTemplateV2/` by CIPP's own conversion code, which `tools/New-ShoothillBaselines.ps1` runs offline. The conversion drops four classic settings:
+
+- on Core, `state` from `AdminSSPR`;
+- on Business Premium, `disableRegisteringUsers` from `intuneDeviceRegLocalAdmins`;
+- on Enhanced, `disableUserDeviceJoin` and `disableUserDeviceRegistration` from the two device-restriction controls.
+
+Baselines replaced those three switches with a choice that defaults to no users, which is what the switches were set to. It replaced the `AdminSSPR` setting with a switch that defaults to off, which is what the template asks for. `tools/Test-BaselineMigration.ps1` fails if anything else is dropped.
+
+Do not use **Migrate from Standards** for these templates. It makes a baseline of the same name that is not linked to this repository, so the tier is then in CIPP twice and the catalog can update only one of them. The flyout ticks the four stored `Shoothill` templates every time it is opened: close it without migrating.
 
 ## 4. Assign tenants
 
 For each baseline the tenant needs:
 
 1. Open **Baselines**, open the actions menu on the baseline's row and choose **Edit Baseline**.
-2. Under **Assigned Tenants**, pick the tenant or tenant group, then remove `Exported Template`.
-3. Check that **Disable Scheduled Runs** is still on and that the stage shows **Auto-remediate (0)**.
+2. Check that **Disable Scheduled Runs** is on and that the stage shows **Auto-remediate (0)**. If the switch is off, switch it on and save before going further.
+3. Under **Assigned Tenants**, pick the tenant or tenant group, then remove `Exported Template`.
 4. Select **Save Baseline** and then **Confirm**.
 
 Assigning changes nothing on the tenant. Saving does not start a run, the twice-daily run skips a baseline with **Disable Scheduled Runs** on, and a run corrects only a control that has automatic fixing switched on or that someone has chosen to fix in step 7.
@@ -72,8 +85,13 @@ Assigning changes nothing on the tenant. Saving does not start a run, the twice-
 | `Shoothill - Business Premium` | Tenants on Business Premium or equivalent |
 | `Shoothill - Education` | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
 | `Shoothill - Enhanced` | Only a tenant being assessed for stricter controls |
+| An add-on | Only a customer who has agreed to what it deploys |
 
 Give a tenant Business Premium or Education, never both. Use **Excluded Tenants** for a tenant that a group assignment would otherwise include.
+
+A tenant group is made under **Tenant Administration → Administration → Tenants**, on the **Groups** tab, with **Add Tenant Group**. Assigning a baseline to a group means a customer is added to or taken off the baseline by changing the group, without opening the baseline.
+
+An add-on left to report shows which of its tenants lack the labels or the policy. To create them on a tenant, use **Remediate Now** on the control's row for that tenant (step 7). Leave automatic fixing off on an add-on.
 
 ## 5. Check a tenant without changing it
 
@@ -95,7 +113,9 @@ When the first check looks right, open the baseline in the editor, clear **Disab
 
 ## 7. Enforce
 
-Work through the tier's checklist below first. Then choose how far to go:
+Work through the tier's checklist below first. Then choose how far to go.
+
+Automatic fixing and an `Enforce` stage are set in CIPP, and an update from this repository puts the baseline back to what its file holds: one **Default** stage with automatic fixing off. Read step 9 before importing an update to a baseline that enforces anything.
 
 | To do this | Use |
 |---|---|
@@ -140,7 +160,7 @@ Check these Core effects first:
 - `TeamsGlobalMeetingPolicy` rewrites the tenant's default meeting policy. Guests, people from other organisations and dial-in callers now wait in the lobby, and an external participant can no longer be given control of a shared screen. Tell the customer before it is enforced, and record a tenant override for one that relies on either. It also switches back on anything the template states as on: joining without a Teams account, meeting chat for everyone, anyone presenting, and colleagues giving each other control. A customer who has deliberately switched one of those off needs a tenant override first.
 - `TeamsExternalFileSharing` removes Google Drive, ShareFile, Box, Dropbox and Egnyte from the storage users can add in Teams. Check whether anyone uses one.
 - `AdminSSPR` stops administrators resetting their own password. Confirm the tenant has a second administrator or an emergency-access account, and that our partner access can reset an administrator, before it is enforced.
-- `PhishProtection` changes the tenant's sign-in page styling. It appends to any styling already there. It needs the CIPP address to be set under **CIPP Settings** and reachable from the internet, because the warning service calls back to it. Tenants without a licence that includes company branding are skipped. After enforcing, open the tenant's sign-in page in a private window and confirm it looks as before.
+- `PhishProtection` changes the tenant's sign-in page styling. It appends to any styling already there. It uses CIPP's own web address, which CIPP records by itself and which has no setting. That address must be reachable from the internet, because the warning service calls back to it. Tenants without a licence that includes company branding are skipped. After enforcing, open the tenant's sign-in page in a private window and confirm it looks as before.
 
 ### Before enforcing Business Premium
 
@@ -160,7 +180,7 @@ Confirm Business Premium or equivalent licences first. Then specifically test:
 - confirm the Billing Administrator GDAP role is present before `DisableSelfServiceLicenses` runs, and confirm no legitimate self-service license/trial workflow depends on the current behavior;
 - confirm `GuestInvite`'s `adminsGuestInvitersAndAllMembers` value doesn't block a guest-inviting workflow the tenant relies on today;
 - the Check by CyberDrain browser extension on a pilot group of Windows devices (see below);
-- a password change that uses one of the banned words, to confirm it is refused.
+- a password change to one of the banned words with no more than three other characters, to confirm it is refused. Microsoft scores a new password: a banned word counts as one point, every other character as one point, and five points pass. A banned word with four or more other characters is accepted, and that is not a fault.
 
 The named anti-spam policy stays in Enhanced with automatic fixing off. Compare it with any Microsoft Standard/Strict preset security policies and existing custom policies before switching it on; do not create two competing priority-zero policies.
 
@@ -170,9 +190,9 @@ Before automatic fixing is first switched on, also account for these effects:
 - `EmptyFilterIPAllowList` empties the connection-filter IP allow list. Check for third-party mail gateways and phishing-simulation senders that rely on it.
 - `intuneRequireMFA` sets the Entra device setting that requires MFA to register or join devices. Microsoft requires that setting to be off once a Conditional Access policy using the Register or join devices user action is enforced, so change this control to `Not required (enforce with Conditional Access)` at the same time as that policy is enforced, not before.
 - `GuestInvite` sets who can invite guests to admins, guest inviters and all members. That widens a tenant currently restricted to admins or to nobody.
-- `DeployCheckChromeExtension` creates an Intune app called `Check by CyberDrain - Browser Extension` and assigns it as required to **all devices**. Every Windows device in Intune then has the extension forced into Chrome and Edge, where it blocks pages that imitate the Microsoft sign-in page. To pilot it first, use **Create Tenant Override** on the control and set **Assign to Custom Group** with the pilot group's name, then remove the override to roll out. Do not assign the app by hand in Intune: CIPP deletes and recreates the app when its settings change, and a hand-made assignment is lost. Where an application-control product is installed, check that it allows the Intune install script.
+- `DeployCheckChromeExtension` creates an Intune app called `Check by CyberDrain - Browser Extension` and assigns it as required to **all devices**. Every Windows device in Intune then has the extension forced into Chrome and Edge, where it blocks pages that imitate the Microsoft sign-in page. To pilot it first, use **Create Tenant Override** on the control and set **Assign to Custom Group** with the pilot group's name. To roll out afterwards, remove the override and then change the app's assignment in Intune to all devices. Removing the override alone leaves the app on the pilot group: CIPP does not touch the assignment of an app whose settings are unchanged, and still reports the control as in place. Otherwise leave the app's assignment alone in Intune: CIPP deletes and recreates the app when its settings change, and assigns the new one as the baseline says. Where an application-control product is installed, check that it allows the Intune install script.
 - `CustomBannedPasswordList` switches on the Entra custom banned password list and adds 28 neutral words. It never removes a word. Add the customer's own words (company, product and place names) in Entra under **Authentication methods → Password protection**; CIPP keeps them.
-- `intuneDeviceRetirementDays` sets the Intune device clean-up rule for all platforms to 90 days. A device that has not checked in for 90 days is hidden from the Intune admin centre and its reports. Microsoft documents that nothing is done to the device (no wipe or retire), that it reappears if it checks in before its device certificate expires, and that it stays in Entra ID. If the tenant also has a clean-up rule for one platform, Intune applies whichever has fewer days.
+- `intuneDeviceRetirementDays` sets the Intune device clean-up rule for all platforms to 90 days. A device that has not checked in for 90 days is hidden from the Intune admin centre and its reports. Microsoft documents that nothing is done to the device (no wipe or retire), that it reappears if it checks in before its device certificate expires, and that it stays in Entra ID. If the tenant also has a clean-up rule for one platform, Intune applies whichever has fewer days. Look at the tenant's clean-up rules before enforcing. Where a tenant has rules for single platforms and none for all platforms, CIPP does not add a rule: it rewrites the first one it finds as the all-platforms rule at 90 days, and that customer rule is gone.
 
 Enforce only after exceptions have an owner, reason, approval, and review date.
 
@@ -200,7 +220,7 @@ Safe Documents is deliberately isolated here because it is not included in Defen
 
 Before switching automatic fixing on for any of the following, complete the specific validation each one needs:
 
-- `DisableInactiveUsers` — read the report first. It lists every cloud-only member who has not signed in for 180 days, including accounts that have never signed in. Emergency-access accounts, service accounts and staff on long leave all appear. The control must not be switched on for a tenant until every account that has to stay enabled is excluded. CIPP 11.6.1 gives the control an excluded-users setting in Baselines for this; if the control in the baseline editor does not offer it, leave automatic fixing off and act on the report by hand. An account an administrator re-enabled in the last seven days is left alone. Accounts synced from on-premises Active Directory are always skipped.
+- `DisableInactiveUsers` — read the report first. It lists every cloud-only member whose last successful sign-in was more than 180 days ago. An account that has never signed in is not listed, so the report is not a list of unused accounts. Emergency-access accounts, service accounts and staff on long leave all appear once they have signed in at least once. The control must not be switched on for a tenant until every account that has to stay enabled is excluded. CIPP 11.6.1 gives the control an excluded-users setting in Baselines for this; if the control in the baseline editor does not offer it, leave automatic fixing off and act on the report by hand. An account an administrator re-enabled in the last seven days is left alone. Accounts synced from on-premises Active Directory are always skipped.
 - `DisableGuests` — read the report with the customer. Blocking a guest stops their access to every team and shared file. Deletion is off in the template; leave it off.
 - `TeamsEmailIntegration` — list what emails a Teams channel today: alerts, scanners, forwarded mail, suppliers. All of it stops.
 - `DisableExternalCalendarSharing` — check for users who share a calendar with someone outside the organisation, such as an external assistant or a partner firm.
@@ -210,15 +230,24 @@ Before switching automatic fixing on for any of the following, complete the spec
 - `EXODirectSend` — test scan-to-email and multifunction-device mail flows the same way SMTP AUTH is tested before Business Premium rollout.
 - `DefenderCompliancePolicy` — validate Windows device sync with Defender before setting `windowsDeviceBlockedOnMissingPartnerData`; Microsoft forces this on automatically once `ConnectWindows` is enabled, so a device that hasn't synced yet can be blocked. The template sets only the Windows connector options; CIPP treats every option the template leaves out as off, so a tenant with the Android, iOS or macOS connectors enabled reports as non-compliant and would have them switched off by automatic fixing. Set every connector option explicitly before switching it on for this control.
 
-## 9. When a template changes in this repository
+## 9. When a baseline changes in this repository
 
-The weekly import updates the stored Standards template, not the baseline. **Run Now** in step 1 imports a change the same day. To bring the change across, select **Migrate from Standards** again: a template that has changed shows **Will update**, and **Updated** once it is done.
+The weekly import does not update baselines. Open **Baselines**, select **Browse Catalog**, and look at the baseline's card. **Imported** means CIPP has the current file. **Update Available** means the file has changed: select **Import** on it. Importing a file that has not changed does nothing.
 
-Updating keeps the deviations already accepted or denied, and nothing else. CIPP rebuilds the baseline from the stored template, so it comes back as it first arrived: one **Default** stage, automatic fixing off on every control, the `Enforce` stage gone, and the tenants reset to the ones on the stored template. Tenants picked in the baseline editor are not on the stored template, so the baseline comes back with `Exported Template`, and nothing is checked or fixed on any tenant until they are assigned again.
+CIPP updates the baseline it already has. It keeps:
 
-So for a small change, make the same edit in the baseline editor and clear that template's tick. Update a baseline in full only when the change is too large to repeat by hand, and note its tenants and automatic-fixing choices first.
+- the tenants and tenant groups assigned, and the excluded tenants;
+- the alert settings;
+- **Disable Scheduled Runs**.
 
-A template that has changed is ticked for update every time the flyout is opened, whoever opens it and for whatever reason. Clear the tick unless the update is meant.
+It takes from the file, replacing what CIPP held:
+
+- the stages;
+- every control, its settings, and whether it is fixed automatically.
+
+Every file here holds one **Default** stage with automatic fixing off on every control. So importing an update switches off any automatic fixing that was switched on in the editor and removes an `Enforce` stage. Before importing an update to a baseline that enforces anything, note what it enforces, and set it again afterwards. Fixing that should survive an update has to be written into the file, which is a change to `tools/New-ShoothillBaselines.ps1`.
+
+A control's value is never changed in the baseline editor for the same reason: the next update would put the file's value back. Change it in this repository.
 
 ## 10. Roll back
 

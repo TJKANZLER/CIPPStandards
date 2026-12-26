@@ -1,0 +1,410 @@
+{
+  "TemplateType": "BaselineTemplate",
+  "templateName": "Shoothill - Core",
+  "description": "Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls, including the sign-in page check that warns users on a copied Microsoft sign-in page. Imported unassigned; assign to the approved Shoothill managed-tenant group after pilot validation.",
+  "assignedTenants": [
+    {
+      "label": "Exported Template",
+      "value": "Exported Template",
+      "type": "Tenant"
+    }
+  ],
+  "excludedTenants": [],
+  "alertEmails": "",
+  "alertWebhookUrl": "",
+  "disableAlerts": false,
+  "stages": [
+    {
+      "name": "Default",
+      "logic": "and",
+      "conditions": [],
+      "conditionGroups": [],
+      "standards": [
+        {
+          "standard": "AuditLog",
+          "instance": "AuditLog",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "FormsPhishingProtection",
+          "instance": "FormsPhishingProtection",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "AnonReportDisable",
+          "instance": "AnonReportDisable",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableGuestDirectory",
+          "instance": "DisableGuestDirectory",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "laps",
+          "instance": "laps",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "PasswordExpireDisabled",
+          "instance": "PasswordExpireDisabled",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EnableFIDO2",
+          "instance": "EnableFIDO2",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "TAP",
+          "instance": "TAP",
+          "variables": {
+            "isUsableOnce": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "PWdisplayAppInformationRequiredState",
+          "instance": "PWdisplayAppInformationRequiredState",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableTenantCreation",
+          "instance": "DisableTenantCreation",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableAppCreation",
+          "instance": "DisableAppCreation",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "AuthMethodsSettings",
+          "instance": "AuthMethodsSettings",
+          "variables": {
+            "reportSuspiciousActivity": "enabled",
+            "systemCredential": "enabled"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "AuthMethodsPolicyMigration",
+          "instance": "AuthMethodsPolicyMigration",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "AuthenticationMethods",
+          "instance": "AuthenticationMethods",
+          "variables": {
+            "MicrosoftAuthenticatorEnabled": true,
+            "MicrosoftAuthenticatorSoftwareOath": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EnableMailboxAuditing",
+          "instance": "EnableMailboxAuditing",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EnableMailTips",
+          "instance": "EnableMailTips",
+          "variables": {
+            "largeAudienceThreshold": 25
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SpoofWarn",
+          "instance": "SpoofWarn",
+          "variables": {
+            "allowListAdd": null,
+            "externalWarningEnabled": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "AddDKIM",
+          "instance": "AddDKIM",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "RotateDKIM",
+          "instance": "RotateDKIM",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "AddDMARCToMOERA",
+          "instance": "AddDMARCToMOERA",
+          "variables": {
+            "RecordValue": "v=DMARC1; p=reject;"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableTNEF",
+          "instance": "DisableTNEF",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "GlobalQuarantineNotifications",
+          "instance": "GlobalQuarantineNotifications",
+          "variables": {
+            "NotificationInterval": "1.00:00:00"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "UserSubmissions",
+          "instance": "UserSubmissions",
+          "variables": {
+            "state": "enable",
+            "email": ""
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "LegacyEmailReportAddins",
+          "instance": "LegacyEmailReportAddins",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "TeamsZAP",
+          "instance": "TeamsZAP",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "TeamsMeetingVerification",
+          "instance": "TeamsMeetingVerification",
+          "variables": {
+            "CaptchaVerificationForMeetingJoin": "AnonymousUsersAndUntrustedOrganizations"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "TeamsGuestAccess",
+          "instance": "TeamsGuestAccess",
+          "variables": {
+            "AllowGuestUser": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "TeamsDisableResourceAccounts",
+          "instance": "TeamsDisableResourceAccounts",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SPDisallowInfectedFiles",
+          "instance": "SPDisallowInfectedFiles",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SPAzureB2B",
+          "instance": "SPAzureB2B",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DefaultSharingLink",
+          "instance": "DefaultSharingLink",
+          "variables": {
+            "sharingLinkType": 1
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableAdditionalStorageProviders",
+          "instance": "DisableAdditionalStorageProviders",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SPDisableStoreAccess",
+          "instance": "SPDisableStoreAccess",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SPOVersionControl",
+          "instance": "SPOVersionControl",
+          "variables": {
+            "EnableAutoTrim": true,
+            "ApplyToExistingSites": false
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SPDisableCustomScripts",
+          "instance": "SPDisableCustomScripts",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableExchangeOnlinePowerShell",
+          "instance": "DisableExchangeOnlinePowerShell",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableUserSiteCreate",
+          "instance": "DisableUserSiteCreate",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "PhishProtection",
+          "instance": "PhishProtection",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "AdminSSPR",
+          "instance": "AdminSSPR",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "TeamsGlobalMeetingPolicy",
+          "instance": "TeamsGlobalMeetingPolicy",
+          "variables": {
+            "DesignatedPresenterRoleMode": "EveryoneUserOverride",
+            "AllowAnonymousUsersToJoinMeeting": true,
+            "AllowAnonymousUsersToStartMeeting": false,
+            "AutoAdmittedUsers": "EveryoneInCompanyExcludingGuests",
+            "AllowPSTNUsersToBypassLobby": false,
+            "MeetingChatEnabledType": "Enabled",
+            "AllowParticipantGiveRequestControl": true,
+            "AllowExternalParticipantGiveRequestControl": false
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "TeamsExternalFileSharing",
+          "instance": "TeamsExternalFileSharing",
+          "variables": {
+            "AllowGoogleDrive": false,
+            "AllowShareFile": false,
+            "AllowBox": false,
+            "AllowDropBox": false,
+            "AllowEgnyte": false
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "TeamsChatProtection",
+          "instance": "TeamsChatProtection",
+          "variables": {
+            "FileTypeCheck": "Enabled",
+            "UrlReputationCheck": "Enabled"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        }
+      ]
+    }
+  ],
+  "referencedTemplates": []
+}

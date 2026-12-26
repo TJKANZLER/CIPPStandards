@@ -1,0 +1,47 @@
+{
+  "TemplateType": "BaselineTemplate",
+  "templateName": "Shoothill - Add-on: DLP simulation",
+  "description": "One DLP policy that watches for card numbers and UK personal identifiers going outside the organisation. Simulation only: nothing is blocked and nobody is notified. See DATA-PROTECTION.md.",
+  "assignedTenants": [
+    {
+      "label": "Exported Template",
+      "value": "Exported Template",
+      "type": "Tenant"
+    }
+  ],
+  "excludedTenants": [],
+  "alertEmails": "",
+  "alertWebhookUrl": "",
+  "disableAlerts": false,
+  "stages": [
+    {
+      "name": "Default",
+      "logic": "and",
+      "conditions": [],
+      "conditionGroups": [],
+      "standards": [
+        {
+          "standard": "DlpCompliancePolicyTemplate",
+          "instance": "DlpCompliancePolicyTemplate#8e003db9",
+          "variables": {
+            "dlpCompliancePolicyTemplate": {
+              "label": "Shoothill - UK financial and personal data",
+              "value": "8e003db9-953f-5efd-be5a-596a5ccee91b"
+            }
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        }
+      ]
+    }
+  ],
+  "referencedTemplates": [
+    {
+      "partition": "DlpCompliancePolicyTemplate",
+      "guid": "8e003db9-953f-5efd-be5a-596a5ccee91b",
+      "displayName": "Shoothill - UK financial and personal data",
+      "path": "DlpCompliancePolicyTemplate/Shoothill-UK-Financial-And-Personal-Data.json"
+    }
+  ]
+}

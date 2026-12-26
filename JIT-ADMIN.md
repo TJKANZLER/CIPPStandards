@@ -64,7 +64,8 @@ On a tenant where these policies are switched on, a JIT account meets them:
 | Policy | Who it applies to | What it means for a JIT account |
 |---|---|---|
 | CA002, MFA for everyone | Every account | Met by the Temporary Access Pass. |
-| CA302, CA303, CA306, compliant device on Windows, macOS and Linux | Every account | Blocked on a laptop that is not enrolled and compliant in the customer's tenant. A technician's own laptop is not. |
+| CA302, CA303, compliant device on Windows and macOS | Every account | Desktop and mobile apps are blocked on a laptop that is not enrolled and compliant in the customer's tenant. A technician's own laptop is not. A browser is not covered by these two. |
+| CA306, compliant device on Linux | Every account | Blocked on a Linux laptop that is not enrolled and compliant in the customer's tenant, in a browser too. |
 | CA011, allowed countries | Every account | Blocked from outside the customer's allowed countries. |
 | CA100, phishing-resistant MFA for administrators | Accounts holding one of 14 administrator roles | Blocked. A Temporary Access Pass is not phishing-resistant. |
 | CA102, compliant device for administrators | The same 14 roles | Blocked on a technician's own laptop, as above. |
@@ -191,7 +192,7 @@ changes here.
 |---|---|---|
 | Tenant | All tenants | One set for every customer. A template for all tenants cannot name a user, group, domain or Conditional Access policy, which belong to one tenant. |
 | User | New user | Keeps the roles off everyday accounts. It is also the only choice CIPP allows for all tenants. |
-| Username | `jit-%cipptechnician%` | CIPP fills in the technician's account name on the form. It is the only variable used, because CIPP 11.6.0 fills in no other. |
+| Username | `jit-%cipptechnician%` | CIPP fills in the technician's account name on the form. It is the only variable used. The other one CIPP 11.6.0 fills in is the technician's full sign-in name, which holds an `@` and cannot go in a username. |
 | Expiration action | Delete User | No account is left in the tenant. |
 | Generate TAP | On | No password to pass on. Meets an MFA requirement with nothing registered. |
 | Default for tenant | Off | A template is chosen on purpose, never applied by itself. |

@@ -1,0 +1,166 @@
+{
+  "TemplateType": "BaselineTemplate",
+  "templateName": "Shoothill - Education",
+  "description": "Shoothill security layer for mixed Office 365 A1 and Microsoft 365 A3 Education tenants. Includes Exchange Online Protection, legacy authentication, app consent, mail forwarding, guest lifecycle and external-collaboration controls without requiring Defender for Office 365 or tenant-wide Intune coverage. Validate SMTP dependencies, app-consent reviewers, mail flow, guest sharing and the Billing Administrator GDAP role before assignment. Resource-mailbox sign-in is excluded to protect Teams Rooms and other service accounts; Safe Senders clearing and QR Code authentication changes are excluded because they require customer-specific assessment.",
+  "assignedTenants": [
+    {
+      "label": "Exported Template",
+      "value": "Exported Template",
+      "type": "Tenant"
+    }
+  ],
+  "excludedTenants": [],
+  "alertEmails": "",
+  "alertWebhookUrl": "",
+  "disableAlerts": false,
+  "stages": [
+    {
+      "name": "Default",
+      "logic": "and",
+      "conditions": [],
+      "conditionGroups": [],
+      "standards": [
+        {
+          "standard": "DisableBasicAuthSMTP",
+          "instance": "DisableBasicAuthSMTP",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "OauthConsent",
+          "instance": "OauthConsent",
+          "variables": {
+            "AllowedApps": ""
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EnableAppConsentRequests",
+          "instance": "EnableAppConsentRequests",
+          "variables": {
+            "ReviewerRoles": {
+              "label": "Cloud Application Administrator",
+              "value": "158c047a-c907-4556-b7ef-446551a6b5f7"
+            }
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EXODisableAutoForwarding",
+          "instance": "EXODisableAutoForwarding",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EXOOutboundSpamLimits",
+          "instance": "EXOOutboundSpamLimits",
+          "variables": {
+            "recipientLimitExternalPerHour": 400,
+            "recipientLimitInternalPerHour": 800,
+            "recipientLimitPerDay": 800,
+            "actionWhenThresholdReached": "BlockUser"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableSharedMailbox",
+          "instance": "DisableSharedMailbox",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableSharePointLegacyAuth",
+          "instance": "DisableSharePointLegacyAuth",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SPExternalUserExpiration",
+          "instance": "SPExternalUserExpiration",
+          "variables": {
+            "days": 60
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SPEmailAttestation",
+          "instance": "SPEmailAttestation",
+          "variables": {
+            "days": 15
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "MalwareFilterPolicy",
+          "instance": "MalwareFilterPolicy",
+          "variables": {
+            "name": "Shoothill Default Malware Policy",
+            "FileTypeAction": "Quarantine",
+            "QuarantineTag": "AdminOnlyAccessPolicy",
+            "EnableInternalSenderAdminNotifications": false,
+            "EnableExternalSenderAdminNotifications": false
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EmptyFilterIPAllowList",
+          "instance": "EmptyFilterIPAllowList",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "RestrictThirdPartyStorageServices",
+          "instance": "RestrictThirdPartyStorageServices",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableSelfServiceLicenses",
+          "instance": "DisableSelfServiceLicenses",
+          "variables": {
+            "Exclusions": "",
+            "DisableTrials": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "GuestInvite",
+          "instance": "GuestInvite",
+          "variables": {
+            "allowInvitesFrom": "adminsGuestInvitersAndAllMembers"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        }
+      ]
+    }
+  ],
+  "referencedTemplates": []
+}

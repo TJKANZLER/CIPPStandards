@@ -1,6 +1,6 @@
 # Shoothill CIPP Standards
 
-Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports the four files in `StandardsTemplateV2/` straight from this repository, and they are run through CIPP **Baselines**. The repository also holds an opt-in [email signature rule](#email-signature-rule), a set of [JIT admin templates](#jit-admin-templates) and seven [data protection templates](#data-protection-templates). Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
+Microsoft 365 standards for CIPP, split by licence tier. Each tier is a baseline file in `BaselineTemplate/` that CIPP **Baselines** imports straight from this repository. The repository also holds an opt-in [email signature rule](#email-signature-rule), a set of [JIT admin templates](#jit-admin-templates) and seven [data protection templates](#data-protection-templates). Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
 
 ## Templates
 
@@ -11,26 +11,28 @@ Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports 
 | `Shoothill - Education` | 14 | Enforced | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
 | `Shoothill - Enhanced` | 24 | Reported only | Stricter controls that need customer approval first |
 
-Every template arrives unassigned and set to run manually, so importing them changes no tenant. Brought into Baselines, every control starts as report only: CIPP shows what differs and changes nothing until automatic fixing is switched on for that control.
+Every baseline arrives unassigned, so importing one changes no tenant. Every control starts as report only: CIPP shows what differs and changes nothing until automatic fixing is switched on for that control.
 
 There are no `Report Only` copies and no drift templates any more. One baseline per tier now does both jobs.
+
+Four more baselines are add-ons, each for one decision a customer makes: `Shoothill - Add-on: Sensitivity labels`, `Shoothill - Add-on: DLP simulation`, `Shoothill - Add-on: Keep email for 7 years` and `Shoothill - Add-on: Keep files for 7 years`. See [data protection templates](#data-protection-templates).
 
 ## Deploy
 
 This is the short version. [DEPLOYMENT.md](DEPLOYMENT.md) has every step and the checks for each tier.
 
-1. **Get the templates into CIPP.** Open **Tools → Template Library**, choose `TJKANZLER/CIPPStandards` under **Community Repository**, and select **Submit**. CIPP imports all four and re-imports them every seven days.
+1. **Get the templates into CIPP.** Open **Tools → Template Library**, choose `TJKANZLER/CIPPStandards` under **Community Repository**, and select **Submit**. CIPP imports the templates and re-imports them every seven days.
 2. **Turn on Baselines.** Open **CIPP Settings**, switch to **Features**, and choose **Enable Feature** on the **Baselines** row. This hides the classic Standards pages.
-3. **Bring the templates across.** Open **Baselines**, the **Baselines** tab, and select **Migrate from Standards**. Keep the four `Shoothill` templates ticked, leave **Import everything as report-only (recommended)** switched on, and select **Migrate 4 templates**.
-4. **Assign tenants.** Open each baseline with **Edit Baseline**, pick the tenants under **Assigned Tenants**, and select **Save Baseline**. Assigning changes nothing on the tenant.
+3. **Bring the baselines in.** Open **Baselines**, the **Baselines** tab, and select **Browse Catalog**. Select **Import** on each baseline wanted. Then open each one with **Edit Baseline**, switch **Disable Scheduled Runs** on, and select **Save Baseline**.
+4. **Assign tenants.** Open each baseline with **Edit Baseline**, pick the tenants or a tenant group under **Assigned Tenants**, and select **Save Baseline**. Assigning changes nothing on the tenant.
 5. **Check the tenant.** On the **Alignment** tab, select the tenant and then **Run All Assigned Baselines**. Nothing is changed. **What-If Report** gives a preview to share with the customer.
 6. **Enforce.** Agree the differences with the customer, work through the tier's checklist in DEPLOYMENT.md, then switch on automatic fixing.
 
 Three rules:
 
-- Never switch off **Import everything as report-only (recommended)**. With it off, the Core, Business Premium and Education controls start correcting tenants on the first run.
+- Switch **Disable Scheduled Runs** on as soon as a baseline is imported, before any tenant is assigned. CIPP imports a baseline with scheduled runs on.
 - Give a tenant Business Premium or Education, never both.
-- Change a control's value here, not in CIPP. Tenants, automatic fixing, accepted deviations and tenant overrides are set in CIPP.
+- Change a control's value here, not in CIPP. Tenants, automatic fixing, accepted deviations and tenant overrides are set in CIPP. An update from this repository keeps the tenants and puts every control back to the file, automatic fixing included: see step 9 of DEPLOYMENT.md.
 
 ## Email signature rule
 
@@ -46,7 +48,7 @@ A template only fills in the form. Nothing reaches a tenant until a technician s
 
 ## Data protection templates
 
-Seven templates for Microsoft Purview. `SensitivityLabelTemplate/` holds four sensitivity labels (`Public`, `General`, `Confidential`, `Highly Confidential`) with no encryption, published to everyone by one policy that sets no default and makes nothing mandatory. `DlpCompliancePolicyTemplate/` holds one DLP policy that watches email, SharePoint and OneDrive for card numbers and UK personal identifiers going outside the organisation. It runs in simulation and its rules take no action. `RetentionCompliancePolicyTemplate/` holds two policies that keep email and files for seven years and delete nothing.
+Seven templates for Microsoft Purview. `SensitivityLabelTemplate/` holds four sensitivity labels (`Public`, `General`, `Confidential`, `Highly Confidential`) with no encryption, each published to everyone by a policy of its own that sets no default and makes nothing mandatory. `DlpCompliancePolicyTemplate/` holds one DLP policy that watches email, SharePoint and OneDrive for card numbers and UK personal identifiers going outside the organisation. It runs in simulation and its rules take no action. `RetentionCompliancePolicyTemplate/` holds two policies that keep email and files for seven years and delete nothing.
 
 They belong to no tier and each is a decision for one customer: the labels put a new button in Office, and the policy that keeps files stops anyone deleting a SharePoint site or library. [DATA-PROTECTION.md](DATA-PROTECTION.md) has what each one changes, what to agree with the customer first, and every step.
 
@@ -54,10 +56,13 @@ They belong to no tier and each is a decision for one customer: the labels put a
 
 | Path | Purpose |
 |---|---|
-| `StandardsTemplateV2/` | The four templates CIPP imports. Generated, so never edit them by hand. |
-| `tools/New-ShoothillStandards.ps1` | Generates the templates. Every setting lives here. |
+| `StandardsTemplateV2/` | The four tier templates. Generated, so never edit them by hand. |
+| `tools/New-ShoothillStandards.ps1` | Generates the tier templates. Every setting lives here. |
 | `tools/Test-ShoothillStandards.ps1` | Checks the generated templates. |
-| `tools/Test-BaselineMigration.ps1` | Runs CIPP's own migration code offline to check the templates reach Baselines intact. |
+| `tools/Test-BaselineMigration.ps1` | Runs CIPP's own conversion code offline to check the templates reach Baselines intact. |
+| `BaselineTemplate/` | The eight baseline files CIPP's catalog imports: the four tiers and the four add-ons. Generated, so never edit them by hand. |
+| `tools/New-ShoothillBaselines.ps1` | Generates the baseline files: the tiers from `StandardsTemplateV2/` by CIPP's own conversion code, the add-ons from the template files they point at. Needs a local clone of `CyberDrain/CIPP`. |
+| `tools/Test-ShoothillBaselines.ps1` | Checks the baseline files, and with a CIPP clone runs CIPP's own import code on them against stand-in tables. |
 | `TransportTemplate/` | The two email signature rule templates CIPP imports. Generated, so never edit them by hand. |
 | `tools/New-ShoothillTransportTemplates.ps1` | Generates the signature templates. The layout and the rule's settings live here. |
 | `tools/Test-TransportTemplates.ps1` | Checks the signature templates, and with a CIPP clone runs CIPP's own variable code on them offline. |
@@ -77,31 +82,37 @@ They belong to no tier and each is a decision for one customer: the labels put a
 
 No tenant names, tenant IDs, addresses or other customer data belong in this repository. Targeting, exceptions and each customer's signature details are set in CIPP.
 
-CIPP imports every JSON file in the repository, whatever folder it is in. `StandardsTemplateV2/`, `TransportTemplate/`, `JITAdminTemplate/`, `JITRoleTemplate/`, `SensitivityLabelTemplate/`, `DlpCompliancePolicyTemplate/` and `RetentionCompliancePolicyTemplate/` are the only folders that may hold one, and the checks fail on any other.
+CIPP's weekly import is handed every JSON file in the repository, whatever folder it is in. `StandardsTemplateV2/`, `TransportTemplate/`, `JITAdminTemplate/`, `JITRoleTemplate/`, `SensitivityLabelTemplate/`, `DlpCompliancePolicyTemplate/`, `RetentionCompliancePolicyTemplate/` and `BaselineTemplate/` are the only folders that may hold one, and the checks fail on any other. The weekly import cannot take a baseline file and reports each one as not imported, which is expected.
 
 ## Change a template
 
 PowerShell 7 is required.
 
+A local clone of `CyberDrain/CIPP` is needed too. Nothing here contacts a CIPP instance.
+
 1. Edit the setting in `tools/New-ShoothillStandards.ps1`.
-2. Regenerate and check:
+2. Regenerate the tier templates, then the baseline files made from them:
 
    ```powershell
    ./tools/New-ShoothillStandards.ps1
-   ./tools/Test-ShoothillStandards.ps1
+   ./tools/New-ShoothillBaselines.ps1 -CippRepositoryPath /path/to/CIPP
    ```
 
-3. Before a release, also check against current CIPP. Both checks need a local clone of `CyberDrain/CIPP` and neither contacts a CIPP instance:
+3. Check:
 
    ```powershell
    ./tools/Test-ShoothillStandards.ps1 `
      -CippStandardsCatalogPath /path/to/CIPP/backend/Config/standards.json
    ./tools/Test-BaselineMigration.ps1 -CippRepositoryPath /path/to/CIPP
+   ./tools/Test-ShoothillBaselines.ps1 -CippRepositoryPath /path/to/CIPP
    ```
 
-   The first checks every control and setting against CIPP's standards catalog. The second runs CIPP's **Migrate from Standards** code on the templates and fails if a control would be skipped or a setting lost.
+   The first checks every control and setting against CIPP's standards catalog. The second runs CIPP's conversion code on the templates and fails if a control would be skipped or a setting lost. The third fails if a baseline file is not what the generator writes, and runs CIPP's own import code on each file: a first import, the same file again, and a changed file after tenants have been assigned in CIPP.
 
 4. Add a `CHANGELOG.md` entry and bump `$UpdatedAt` in the generator.
+5. After the change is on `main`, import the update in CIPP: step 9 of DEPLOYMENT.md.
+
+Never change a baseline's name. CIPP finds its own copy of a baseline by the repository and the name, so a renamed baseline is imported as a second one and the first is left behind with its tenants.
 
 The signature templates work the same way, from their own generator:
 
@@ -142,7 +153,6 @@ Each check prints every error it finds and exits non-zero. Review the suite quar
 ## References
 
 - [CIPP Baselines](https://docs.cipp.app/user-documentation/tenant/baselines)
-- [Migrating from Standards](https://docs.cipp.app/user-documentation/tenant/baselines/migrating-from-standards)
 - [Add or Edit Baseline](https://docs.cipp.app/user-documentation/tenant/baselines/template)
 - [Baseline Alignment](https://docs.cipp.app/user-documentation/tenant/baselines/alignment)
 - [CIPP standards catalog](https://github.com/CyberDrain/CIPP/blob/main/backend/Config/standards.json)

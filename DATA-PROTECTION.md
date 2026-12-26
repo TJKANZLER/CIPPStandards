@@ -22,27 +22,30 @@ these retention policies.
 
 ## Sensitivity labels
 
-| Order | Label | Name in the tenant | Marking |
-|---|---|---|---|
-| 1 | `Public` | `Shoothill - Public` | None |
-| 2 | `General` | `Shoothill - General` | None |
-| 3 | `Confidential` | `Shoothill - Confidential` | Footer: "Classified as Confidential" |
-| 4 | `Highly Confidential` | `Shoothill - Highly Confidential` | Footer: "Classified as Highly Confidential" |
+| Order | Label | Name in the tenant | Published by | Marking |
+|---|---|---|---|---|
+| 1 | `Public` | `Shoothill - Public` | `Shoothill - Publish Public` | None |
+| 2 | `General` | `Shoothill - General` | `Shoothill - Publish General` | None |
+| 3 | `Confidential` | `Shoothill - Confidential` | `Shoothill - Publish Confidential` | Footer: "Classified as Confidential" |
+| 4 | `Highly Confidential` | `Shoothill - Highly Confidential` | `Shoothill - Publish Highly Confidential` | Footer: "Classified as Highly Confidential" |
 
 - **For files and email.** Not meetings, sites, groups or Teams.
 - **No encryption.** A label records how sensitive something is. The top two
   also add a footer to the document or message, in the wording Microsoft's own
   default labels use. No label stops anyone opening, sending or sharing
   anything.
-- **Nothing is applied for anyone.** The four are
-  published by one policy, `Shoothill - Sensitivity labels`, to everyone in the
-  tenant. It sets no default label and does not make people choose one.
+- **Nothing is applied for anyone.** Each label is published by a policy of its own
+  to everyone in the tenant. None of the four policies sets a default label or
+  makes people choose one.
 - **Each label describes itself.** The description shows when someone points at
   the label. Read the four in the files before the first customer and reword
   them in the generator if they do not suit.
 
-Deploy all four. Whichever arrives first creates the publishing policy and the
-others add themselves to it.
+Deploy all four. Each makes its own label and its own publishing policy, and
+changes nothing that is already there, so the four can be created in any order.
+One policy for all four would be tidier. It is not used because CIPP would then
+have to change an existing policy to add the second label, and it sends the
+policy's location again when it does: see *How far this has been tested*.
 
 ### Check the tenant has no labels first
 
@@ -72,12 +75,20 @@ the labels that are there.
   instance the fourth place when only one label exists yet, CIPP logs a warning
   and carries on. Deployed in the order above they should be right first time.
   In any other order, deploy the four again and they settle.
-- **A change made in Purview does not last** on a tenant where a baseline
-  fixes these labels automatically. CIPP writes each label's settings again on
-  every run. Change the generator instead.
+- **A change made in Purview does not last** once CIPP deploys the label
+  again. It writes the label's settings again every time, whether that is a
+  second **Remediate Now** or a baseline that fixes the label automatically.
+  Change the generator instead.
+- **Deploying a label a second time may report a failure.** After writing the
+  label, CIPP sends the label's policy its location again. Nobody here has seen
+  whether Microsoft accepts "everyone" for a policy that already covers
+  everyone. If it refuses, CIPP reports "Could not deploy sensitivity label"
+  although the label and its policy are as they should be. This is one reason
+  to leave automatic fixing off for these labels.
 - **Taking a label away.** CIPP does not remove labels. Microsoft's advice is to
-  take a label out of the publishing policy and not to delete it. Content that
-  already carries a deleted label stops showing the label's name.
+  stop publishing a label and not to delete it: delete that label's own policy,
+  `Shoothill - Publish` and the label's name. Content that already carries a
+  deleted label stops showing the label's name.
 
 ## DLP policy
 
@@ -107,9 +118,11 @@ or a file shared with someone outside.
 | `Shoothill - UK data shared outside - low count` | 1 to 9 | Low |
 | `Shoothill - UK data shared outside - high count` | 10 or more | High |
 
-The counts are the ones Microsoft's own U.K. templates use. SWIFT codes and
-IBANs, which those templates also look for, are left out on purpose: they sit
-in the footer of every invoice and would bury the matches that matter.
+The split at 10 is the one Microsoft's own U.K. templates use. Theirs stop
+counting at 500. The high-count rule here has no upper limit, so an item with
+more than 500 still matches. SWIFT codes, which Microsoft's U.K. Financial Data
+template also looks for, are left out on purpose, and so are IBANs: both sit in
+the footer of every invoice and would bury the matches that matter.
 
 ### See what it found
 
@@ -226,7 +239,23 @@ For the labels, do this four times in the order of the table: `Public`,
 A baseline shows which tenants lack a template, and can create it there. Use a
 baseline that holds only customers who have agreed to it, not a tier baseline.
 
-Add the control and choose the template:
+Four add-on baselines hold these controls ready-made, one for each decision:
+
+| Baseline | Holds |
+|---|---|
+| `Shoothill - Add-on: Sensitivity labels` | The four labels |
+| `Shoothill - Add-on: DLP simulation` | The DLP policy |
+| `Shoothill - Add-on: Keep email for 7 years` | The keep-email policy |
+| `Shoothill - Add-on: Keep files for 7 years` | The keep-files policy |
+
+Import the one wanted from **Baselines**, **Browse Catalog**, switch **Disable
+Scheduled Runs** on, and assign only the customers who have agreed: steps 3 and
+4 of [DEPLOYMENT.md](DEPLOYMENT.md). Every control in an add-on reports only.
+To create a label or a policy on a tenant, run the baseline for the tenant and
+use **Remediate Now** on that control's row on the **Alignment** tab. Leave
+automatic fixing off: an update from this repository switches it off again.
+
+To build a baseline by hand instead, add the control and choose the template:
 
 | Control | Choose the template under | Add it |
 |---|---|---|
@@ -240,8 +269,9 @@ setting.
 
 With **Automatically fix this when the setting drifts** on:
 
-- a label or a retention policy is created where it is missing, and its
-  settings are written again on every run after that;
+- a label or a retention policy is created where it is missing. On every run
+  after that CIPP sends its settings again, the policy's location included,
+  and that may be reported as a failure: see *How far this has been tested*;
 - the DLP policy is created where it is missing, and corrected only when it
   differs.
 
@@ -297,9 +327,13 @@ confirm that:
 - the seven templates appear on the three template pages after the import;
 - each deploy reports success, and the label, policy and rules appear in the
   Purview portal as the tables above describe them;
-- a second deploy of the same template also reports success. CIPP then sends
-  "add all locations" to a policy that already has them, and whether Microsoft
-  accepts that has not been seen;
+- a second deploy of a label or a retention policy also reports success. CIPP
+  then sends "add all locations" to a policy that already has them, and whether
+  Microsoft accepts that has not been seen. The check runs it both ways. If
+  Microsoft refuses, the label or the retention rule is still written and the
+  policy is left as it was, but CIPP reports "Could not deploy sensitivity
+  label" or "Could not update retention compliance policy". A first deploy
+  never sends it;
 - the four labels are listed least sensitive first, and appear in Word and
   Outlook within a day with the right descriptions and footers;
 - the DLP policy shows as in simulation, and a baseline that holds it reports

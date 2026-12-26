@@ -29,7 +29,9 @@ $errors = [System.Collections.Generic.List[string]]::new()
 # ---- What the files must hold --------------------------------------------------------------------
 # Kept apart from the generator's own copy on purpose, so a slip in one shows up against the other.
 
-$labelPolicyName = 'Shoothill - Sensitivity labels'
+# Each label has a publishing policy of its own, so a label's first deployment only ever
+# creates things and never has to change a policy that already exists.
+function Get-LabelPolicyName { param([string]$DisplayName) "Shoothill - Publish $DisplayName" }
 $labels = [ordered]@{
     'Shoothill-Label-Public.json'              = @{ RowKey = '10f6c98f-47ad-5847-b896-f1869acb66b6'; DisplayName = 'Public'; Priority = 0; Footer = $null }
     'Shoothill-Label-General.json'             = @{ RowKey = 'c5a8d1e4-7916-539b-904d-675380578583'; DisplayName = 'General'; Priority = 1; Footer = $null }
@@ -141,7 +143,6 @@ foreach ($folder in $folders.Keys) {
 
 # ---- 2. Sensitivity labels -----------------------------------------------------------------------
 $labelTemplates = [ordered]@{}
-$labelPolicies = [System.Collections.Generic.List[string]]::new()
 foreach ($fileName in $labels.Keys) {
     $path = Join-Path $root "SensitivityLabelTemplate/$fileName"
     if (-not (Test-Path -LiteralPath $path)) { continue }
@@ -175,12 +176,16 @@ foreach ($fileName in $labels.Keys) {
     # The publishing policy: everyone, no default label, labelling not mandatory. Settings
     # and AdvancedSettings are where a default or mandatory label would be set.
     if (Test-KeySet -Where "$fileName PolicyParams" -Object $label.PolicyParams -Expected @('Name', 'Comment', 'ExchangeLocation')) {
-        Test-Setting "$fileName PolicyParams" 'Name' $label.PolicyParams.Name $labelPolicyName
+        # A policy of its own. With a shared policy, CIPP would have to add this label to a
+        # policy another label made, and would send that policy's location again to do it.
+        Test-Setting "$fileName PolicyParams" 'Name' $label.PolicyParams.Name (Get-LabelPolicyName $want.DisplayName)
         Test-Setting "$fileName PolicyParams" 'ExchangeLocation' $label.PolicyParams.ExchangeLocation 'All'
-        $labelPolicies.Add(($label.PolicyParams | ConvertTo-Json -Compress))
+        if ("$($label.PolicyParams.Name)".Length -gt 64) { $errors.Add("$fileName`: the policy name is over Microsoft's limit of 64 characters.") }
+        if ($label.PolicyParams.Comment -notmatch 'No default label' -or $label.PolicyParams.Comment -notmatch 'not mandatory') {
+            $errors.Add("$fileName`: the policy's Comment must say it sets no default label and that labelling is not mandatory.")
+        }
     }
 }
-if (@($labelPolicies | Select-Object -Unique).Count -gt 1) { $errors.Add('The four labels must carry the same PolicyParams, or each run would rewrite the publishing policy with a different description.') }
 
 # ---- 3. DLP policy -------------------------------------------------------------------------------
 $dlp = $null
@@ -258,7 +263,7 @@ foreach ($fileName in $retention.Keys) {
 # ---- 5. Across all seven files -------------------------------------------------------------------
 $tenantNames = [System.Collections.Generic.List[string]]::new()
 foreach ($label in $labelTemplates.Values) { $tenantNames.Add($label.Name) }
-$tenantNames.Add($labelPolicyName)
+foreach ($want in $labels.Values) { $tenantNames.Add((Get-LabelPolicyName $want.DisplayName)) }
 if ($dlp) {
     $tenantNames.Add($dlp.name)
     foreach ($rule in @($dlp.RuleParams)) { $tenantNames.Add($rule.Name) }
@@ -319,7 +324,7 @@ elseif ($errors.Count -eq 0) {
     foreach ($fileName in $labels.Keys) {
         $want = $labels[$fileName]
         $marking = if ($want.Footer) { "Footer: ""$($want.Footer)""" } else { 'None' }
-        $guideRows.Add("| $($want.Priority + 1) | ``$($want.DisplayName)`` | ``Shoothill - $($want.DisplayName)`` | $marking |")
+        $guideRows.Add("| $($want.Priority + 1) | ``$($want.DisplayName)`` | ``Shoothill - $($want.DisplayName)`` | ``$(Get-LabelPolicyName $want.DisplayName)`` | $marking |")
     }
     foreach ($type in $sensitiveTypes.Keys) { $guideRows.Add("| ``$type`` |") }
     foreach ($ruleName in $dlpRules.Keys) {
@@ -337,7 +342,7 @@ elseif ($errors.Count -eq 0) {
     }
     foreach ($sentence in @(
             "The DLP policy arrives in simulation (``TestWithoutNotifications``)"
-            "published by one policy, ``$labelPolicyName``"
+            'Each label is published by a policy of its own'
             'Leave **Apply Preservation Lock (permanent)** off'
         )) {
         if (-not $guide.Contains($sentence)) { $errors.Add("DATA-PROTECTION.md no longer says: $sentence") }
@@ -442,9 +447,21 @@ if ($CippRepositoryPath -and $errors.Count -eq 0) {
                         )
                     })
             }
+            # Whether Microsoft takes "add this location" for a location a label policy or a
+            # retention policy already has is not known. CIPP's own code says Microsoft refuses
+            # it for a DLP policy. So the stand-in refuses it unless a check says otherwise, and
+            # everything the guide tells people to do has to work with the refusal.
+            $script:refuseRepeatedLocation = $true
             function Set-StandInSetting {
                 # Keeps what a Set- command sends. "Add...Location" adds to the location it names.
                 param($Target, [System.Collections.IDictionary]$Sent)
+                foreach ($key in @($Sent.Keys)) {
+                    if ($script:refuseRepeatedLocation -and $key -match '^Add(.+Location)$') {
+                        $held = @($Target[$Matches[1]])
+                        $repeated = @(@($Sent[$key]) | Where-Object { $_ -and $_ -in $held })
+                        if ($repeated.Count -gt 0) { throw "The location '$($repeated -join ', ')' is already in the policy." }
+                    }
+                }
                 foreach ($key in @($Sent.Keys)) {
                     if ($key -eq 'Identity') { continue }
                     if ($key -match '^Add(.+Location)$') {
@@ -501,6 +518,10 @@ if ($CippRepositoryPath -and $errors.Count -eq 0) {
                     }
                     'Set-LabelPolicy' {
                         $policy = Find-StandIn -List $tenant.LabelPolicies -Name $sent.Identity -Kind 'label policies'
+                        # A refused location refuses the whole command, labels included.
+                        $rest = @{}
+                        foreach ($key in @($sent.Keys)) { if ($key -notin 'Identity', 'AddLabels') { $rest[$key] = $sent[$key] } }
+                        Set-StandInSetting -Target $policy.Settings -Sent $rest
                         foreach ($labelName in @($sent.AddLabels)) {
                             if (-not $labelName) { continue }
                             $null = Find-StandIn -List $tenant.Labels -Name $labelName -Kind 'labels'
@@ -731,25 +752,41 @@ if ($CippRepositoryPath -and $errors.Count -eq 0) {
             # -- d. Sensitivity labels, through CIPP's Baselines code ------------------------------
             $labelOrder = @($labels.Values | Sort-Object { $_.Priority } | ForEach-Object { "Shoothill - $($_.DisplayName)" })
             function Invoke-LabelRun {
-                # One Baselines run with every label set to Remediate, in the order given.
+                # One Baselines run with every label set to Remediate, in the order given. Gives
+                # back what CIPP reported as failed.
                 param([string[]]$FileNames)
+                $failed = [System.Collections.Generic.List[string]]::new()
                 foreach ($fileName in $FileNames) {
                     $want = $labels[$fileName]
                     $state = Get-CIPPBaselineSensitivityLabelTemplateState -Item (Get-BaselineItem -Variable 'sensitivityLabelTemplate' -Label $want.DisplayName -Guid $want.RowKey) -TenantFilter 'example.com'
-                    Invoke-CIPPBaselineSensitivityLabelTemplate -Remediate @{} -TenantFilter 'example.com' -Current $state.Current
+                    try { Invoke-CIPPBaselineSensitivityLabelTemplate -Remediate @{} -TenantFilter 'example.com' -Current $state.Current }
+                    catch { $failed.Add("$($_.Exception.Message)") }
                 }
+                , $failed
             }
-            # Every order the four labels could be created in.
+            function Test-LabelsPublished {
+                # Four labels, and four policies that each hold their own label and nothing else.
+                $wanted = @($labels.Values | ForEach-Object { "$(Get-LabelPolicyName $_.DisplayName)=Shoothill - $($_.DisplayName)" } | Sort-Object)
+                $found = @($script:tenant.LabelPolicies | Where-Object { $_.Name -like 'Shoothill - *' } | ForEach-Object { "$($_.Name)=$(@($_.Labels) -join '+')" } | Sort-Object)
+                @($script:tenant.Labels | Where-Object { $_.Name -like 'Shoothill - *' }).Count -eq 4 -and ($wanted -join '|') -ceq ($found -join '|')
+            }
+            # Every order the four labels could be created in, with Microsoft refusing a location
+            # a policy already has. The first run must publish all four whatever the order: a
+            # baseline does not say which control it runs first.
             $orders = [System.Collections.Generic.List[object]]::new()
             $fileNames = @($labels.Keys)
             foreach ($a in 0..3) { foreach ($b in 0..3) { foreach ($c in 0..3) { foreach ($d in 0..3) { if (@($a, $b, $c, $d | Select-Object -Unique).Count -eq 4) { $orders.Add(@($fileNames[$a], $fileNames[$b], $fileNames[$c], $fileNames[$d])) } } } } }
             $unsettled = 0
+            $unpublished = 0
             foreach ($order in $orders) {
                 $script:tenant = New-StandInTenant
-                Invoke-LabelRun -FileNames $order
-                Invoke-LabelRun -FileNames $order
-                if ((@($script:tenant.Labels.Name) -join '|') -cne ($labelOrder -join '|')) { $unsettled++ }
+                $failed = Invoke-LabelRun -FileNames $order
+                $changedPolicy = @($script:tenant.Sent | Where-Object Cmdlet -EQ 'Set-LabelPolicy')
+                if ($failed.Count -gt 0 -or $changedPolicy.Count -gt 0 -or -not (Test-LabelsPublished)) { $unpublished++ }
+                $null = Invoke-LabelRun -FileNames $order
+                if ((@($script:tenant.Labels.Name) -join '|') -cne ($labelOrder -join '|') -or -not (Test-LabelsPublished)) { $unsettled++ }
             }
+            if ($unpublished -gt 0) { $errors.Add("In $unpublished of $($orders.Count) creation orders the first run does not publish all four labels, reports a failure, or changes a policy that already exists.") }
             # The guide says the menu order is right after the second run at the latest.
             if ($unsettled -gt 0) { $errors.Add("In $unsettled of $($orders.Count) creation orders the labels are not in order, least sensitive first, after two runs. Update DATA-PROTECTION.md.") }
 
@@ -758,41 +795,49 @@ if ($CippRepositoryPath -and $errors.Count -eq 0) {
             $script:logged.Clear()
             $firstState = Get-CIPPBaselineSensitivityLabelTemplateState -Item (Get-BaselineItem -Variable 'sensitivityLabelTemplate' -Label 'Public' -Guid $labels['Shoothill-Label-Public.json'].RowKey) -TenantFilter 'example.com'
             if ((@($firstState.Current.missingLabels) -join '|') -cne 'Shoothill - Public' -or @($firstState.Expected.missingLabels).Count -ne 0) { $errors.Add('CIPP does not report a tenant without the Public label as missing it.') }
-            Invoke-LabelRun -FileNames $fileNames
+            $failed = Invoke-LabelRun -FileNames $fileNames
+            if ($failed.Count -gt 0) { $errors.Add("On a tenant with no labels CIPP reports: $($failed -join ' ')") }
             $created = @($script:tenant.Sent | Where-Object Cmdlet -EQ 'New-Label')
             if ($created.Count -ne 4) { $errors.Add("On a tenant with no labels CIPP would create $($created.Count) labels, not 4. Sent: $(Get-SentSummary $script:tenant.Sent)") }
+            $policyMade = @($script:tenant.Sent | Where-Object Cmdlet -EQ 'New-LabelPolicy')
+            if ($policyMade.Count -ne 4 -or -not (Test-LabelsPublished)) { $errors.Add("CIPP would create $($policyMade.Count) publishing policies for the four labels, not one for each holding that label alone.") }
             foreach ($fileName in $fileNames) {
                 $template = $labelTemplates[$fileName]
                 $call = @($created | Where-Object { $_.Params.Name -ceq $template.Name })
                 if ($call.Count -ne 1) { $errors.Add("$fileName`: CIPP would not create '$($template.Name)' exactly once."); continue }
                 # Priority goes in a command of its own and PolicyParams makes the publishing policy.
                 Compare-Sent -Where "$fileName, New-Label" -Sent $call[0].Params -Template $template -Skip 'Priority', 'PolicyParams'
+                $policyCall = @($policyMade | Where-Object { $_.Params.Name -ceq $template.PolicyParams.Name })
+                if ($policyCall.Count -ne 1) { $errors.Add("$fileName`: CIPP would not create the policy '$($template.PolicyParams.Name)' exactly once."); continue }
+                Compare-Sent -Where "$fileName, New-LabelPolicy" -Sent $policyCall[0].Params -Template $template.PolicyParams -Extra @{ Labels = @($template.Name) }
             }
-            $policyMade = @($script:tenant.Sent | Where-Object Cmdlet -EQ 'New-LabelPolicy')
-            if ($policyMade.Count -ne 1 -or $script:tenant.LabelPolicies.Count -ne 1) {
-                $errors.Add("CIPP would create $($policyMade.Count) publishing policies for the four labels, not 1.")
-            }
-            else {
-                Compare-Sent -Where 'New-LabelPolicy' -Sent $policyMade[0].Params -Template $labelTemplates[$fileNames[0]].PolicyParams -Extra @{ Labels = @($labelTemplates[$fileNames[0]].Name) }
-                if ((@($script:tenant.LabelPolicies[0].Labels | Sort-Object) -join '|') -cne (@($labelOrder | Sort-Object) -join '|')) { $errors.Add("The publishing policy ends up with: $(@($script:tenant.LabelPolicies[0].Labels) -join ', '). It must hold exactly the four labels.") }
-            }
-            # A second run changes nothing: no new label, no new policy, the same four in order.
-            $script:tenant.Sent.Clear()
-            $secondState = Get-CIPPBaselineSensitivityLabelTemplateState -Item (Get-BaselineItem -Variable 'sensitivityLabelTemplate' -Label 'Public' -Guid $labels['Shoothill-Label-Public.json'].RowKey) -TenantFilter 'example.com'
-            if (@($secondState.Current.missingLabels).Count -ne 0) { $errors.Add('CIPP still reports the Public label as missing after creating it.') }
-            Invoke-LabelRun -FileNames $fileNames
-            $again = @($script:tenant.Sent | Where-Object { $_.Cmdlet -like 'New-*' })
-            if ($again.Count -gt 0 -or $script:tenant.Labels.Count -ne 4 -or $script:tenant.LabelPolicies[0].Labels.Count -ne 4) { $errors.Add("A second run would create something again: $(Get-SentSummary $again)") }
-            if ((@($script:tenant.Labels.Name) -join '|') -cne ($labelOrder -join '|')) { $errors.Add("After two runs the labels are in the order $(@($script:tenant.Labels.Name) -join ', ').") }
             foreach ($call in $script:tenant.Sent) {
                 foreach ($key in $call.Params.Keys) {
                     if ($key -match '^(Encryption|ApplyWaterMarking|ApplyContentMarkingHeader|SiteAndGroupProtection|Conditions|ParentId|AdvancedSettings|Settings)') { $errors.Add("CIPP would send $key with $($call.Cmdlet). The labels must carry no encryption, watermark, header, site setting or policy setting.") }
                 }
             }
-            # A change made in Purview is written back on the next run.
-            $script:tenant.Labels[2].Settings['Tooltip'] = 'Changed by hand'
-            Invoke-LabelRun -FileNames $fileNames
-            if ($script:tenant.Labels[2].Settings['Tooltip'] -cne $labelTemplates['Shoothill-Label-Confidential.json'].Tooltip) { $errors.Add('CIPP does not write the Confidential label''s tooltip back after it is changed by hand. Update DATA-PROTECTION.md.') }
+
+            # A later run. CIPP writes each label again, then sends each policy its location again.
+            # The guide says so, and says nobody has seen whether Microsoft accepts that.
+            $secondState = Get-CIPPBaselineSensitivityLabelTemplateState -Item (Get-BaselineItem -Variable 'sensitivityLabelTemplate' -Label 'Public' -Guid $labels['Shoothill-Label-Public.json'].RowKey) -TenantFilter 'example.com'
+            if (@($secondState.Current.missingLabels).Count -ne 0) { $errors.Add('CIPP still reports the Public label as missing after creating it.') }
+            foreach ($refuses in $true, $false) {
+                $script:refuseRepeatedLocation = $refuses
+                $case = if ($refuses) { 'With Microsoft refusing a repeated location' } else { 'With Microsoft accepting a repeated location' }
+                $script:tenant.Labels[2].Settings['Tooltip'] = 'Changed by hand'
+                $script:tenant.Sent.Clear()
+                $failed = Invoke-LabelRun -FileNames $fileNames
+                $again = @($script:tenant.Sent | Where-Object { $_.Cmdlet -like 'New-*' })
+                if ($again.Count -gt 0 -or -not (Test-LabelsPublished)) { $errors.Add("$case, a later run would create something again or change which labels are published: $(Get-SentSummary $again)") }
+                if ((@($script:tenant.Labels.Name) -join '|') -cne ($labelOrder -join '|')) { $errors.Add("$case, after a later run the labels are in the order $(@($script:tenant.Labels.Name) -join ', ').") }
+                # A change made in Purview is written back, whichever way Microsoft answers.
+                if ($script:tenant.Labels[2].Settings['Tooltip'] -cne $labelTemplates['Shoothill-Label-Confidential.json'].Tooltip) { $errors.Add("$case, CIPP does not write the Confidential label's tooltip back after it is changed by hand. Update DATA-PROTECTION.md.") }
+                $repeated = @($script:tenant.Sent | Where-Object { $_.Cmdlet -eq 'Set-LabelPolicy' -and $_.Params.ContainsKey('AddExchangeLocation') })
+                if ($repeated.Count -ne 4) { $errors.Add("$case, a later run sends the location again to $($repeated.Count) of the 4 policies. DATA-PROTECTION.md says CIPP sends it to each. If CIPP has stopped, update the guide.") }
+                if ($refuses -and (@($failed | Where-Object { $_ -like 'Could not deploy sensitivity label*' }).Count -ne 4)) { $errors.Add("$case, a later run reports $($failed.Count) failure(s), not the four DATA-PROTECTION.md warns about: $($failed -join ' ')") }
+                if (-not $refuses -and $failed.Count -gt 0) { $errors.Add("$case, a later run reports: $($failed -join ' ')") }
+            }
+            $script:refuseRepeatedLocation = $true
 
             # A tenant that already has labels of its own with the same display names, published by its own policy.
             $script:tenant = New-StandInTenant
@@ -803,11 +848,11 @@ if ($CippRepositoryPath -and $errors.Count -eq 0) {
             foreach ($displayName in 'Public', 'General', 'Confidential', 'Highly Confidential') { $ownLabels.Add($displayName) }
             $script:tenant.LabelPolicies.Add(@{ Name = 'Global sensitivity label policy'; Labels = $ownLabels; Settings = @{} })
             $before = $script:tenant.Labels | Where-Object { $_.Name -notlike 'Shoothill - *' } | ForEach-Object { "$($_.Name)=$($_.Settings | ConvertTo-Json -Compress)" }
-            Invoke-LabelRun -FileNames $fileNames
-            Invoke-LabelRun -FileNames $fileNames
+            $null = Invoke-LabelRun -FileNames $fileNames
+            $null = Invoke-LabelRun -FileNames $fileNames
             $after = $script:tenant.Labels | Where-Object { $_.Name -notlike 'Shoothill - *' } | ForEach-Object { "$($_.Name)=$($_.Settings | ConvertTo-Json -Compress)" }
             $touched = @($script:tenant.Sent | Where-Object { $_.Params.Identity -and $_.Params.Identity -notlike 'Shoothill - *' })
-            if ((@($before) -join '|') -cne (@($after) -join '|') -or $touched.Count -gt 0 -or $script:tenant.LabelPolicies[0].Labels.Count -ne 4) {
+            if ((@($before) -join '|') -cne (@($after) -join '|') -or $touched.Count -gt 0 -or $script:tenant.LabelPolicies[0].Labels.Count -ne 4 -or -not (Test-LabelsPublished)) {
                 $errors.Add("On a tenant with labels of its own, CIPP would change the customer's labels or policy: $(Get-SentSummary $touched)")
             }
             # The guide says such a tenant ends up with two of each name, which is why it says not to deploy there.
@@ -941,14 +986,28 @@ if ($CippRepositoryPath -and $errors.Count -eq 0) {
                 Compare-Sent -Where "$fileName, New-RetentionCompliancePolicy" -Sent $sentPolicy[0].Params -Template $template -Skip 'comments', 'RuleParams'
                 Compare-Sent -Where "$fileName, New-RetentionComplianceRule" -Sent $sentRule[0].Params -Template $template.RuleParams -Extra @{ Policy = $want.Name }
 
-                # In place, CIPP reports it as there. A later run writes the same settings again and makes nothing new.
+                # In place, CIPP reports it as there. A later run sends the policy and its rule
+                # again, the policy's location included, and makes nothing new. The guide says so,
+                # and says nobody has seen whether Microsoft accepts the repeated location.
                 $state = Get-CIPPBaselineRetentionCompliancePolicyTemplateState -Item $item -TenantFilter 'example.com'
                 if (@($state.Current.missingPolicies).Count -ne 0) { $errors.Add("CIPP still reports '$($want.Name)' as missing after creating it.") }
-                $script:tenant.Sent.Clear()
-                Invoke-CIPPBaselineRetentionCompliancePolicyTemplate -Remediate @{} -TenantFilter 'example.com' -Current $state.Current
-                if ((Get-SentSummary $script:tenant.Sent) -cne 'Set-RetentionCompliancePolicy, Set-RetentionComplianceRule') { $errors.Add("$fileName`: a later run would send: $(Get-SentSummary $script:tenant.Sent). It must only write the policy and its rule again.") }
-                $rule = $script:tenant.RetentionRules | Where-Object { $_.Name -eq $template.RuleParams.Name }
-                if ($rule.RetentionComplianceAction -cne 'Keep' -or $rule.RetentionDuration -ne $sevenYearsInDays -or $rule.ExpirationDateOption -cne $want.CountedFrom) { $errors.Add("$fileName`: after a later run the rule is no longer keep for $sevenYearsInDays days.") }
+                foreach ($refuses in $true, $false) {
+                    $script:refuseRepeatedLocation = $refuses
+                    $case = if ($refuses) { 'with Microsoft refusing a repeated location' } else { 'with Microsoft accepting a repeated location' }
+                    $script:tenant.Sent.Clear()
+                    $failure = ''
+                    try { Invoke-CIPPBaselineRetentionCompliancePolicyTemplate -Remediate @{} -TenantFilter 'example.com' -Current $state.Current } catch { $failure = "$($_.Exception.Message)" }
+                    if ((Get-SentSummary $script:tenant.Sent) -cne 'Set-RetentionCompliancePolicy, Set-RetentionComplianceRule') { $errors.Add("$fileName`: $case, a later run would send: $(Get-SentSummary $script:tenant.Sent). It must only write the policy and its rule again.") }
+                    $repeated = @($script:tenant.Sent | Where-Object { $_.Cmdlet -eq 'Set-RetentionCompliancePolicy' -and @($_.Params.Keys | Where-Object { $_ -like 'Add*Location' }).Count -gt 0 })
+                    if ($repeated.Count -ne 1) { $errors.Add("$fileName`: $case, a later run no longer sends the policy its location again. Update DATA-PROTECTION.md.") }
+                    if ($refuses -and $failure -notlike '*Could not update retention compliance policy*') { $errors.Add("$fileName`: $case, a later run does not report the failure DATA-PROTECTION.md warns about. It said: $failure") }
+                    if (-not $refuses -and $failure) { $errors.Add("$fileName`: $case, a later run reports: $failure") }
+                    $rule = $script:tenant.RetentionRules | Where-Object { $_.Name -eq $template.RuleParams.Name }
+                    if ($rule.RetentionComplianceAction -cne 'Keep' -or $rule.RetentionDuration -ne $sevenYearsInDays -or $rule.ExpirationDateOption -cne $want.CountedFrom) { $errors.Add("$fileName`: $case, after a later run the rule is no longer keep for $sevenYearsInDays days.") }
+                    $kept = $script:tenant.RetentionPolicies | Where-Object { $_.Name -eq $want.Name }
+                    if (@($kept).Count -ne 1) { $errors.Add("$fileName`: $case, after a later run the policy is not there exactly once.") }
+                }
+                $script:refuseRepeatedLocation = $true
             }
             foreach ($call in @($script:tenant.Sent)) {
                 if ($call.Params.ContainsKey('RestrictiveRetention')) { $errors.Add("CIPP would send RestrictiveRetention (Preservation Lock) with $($call.Cmdlet).") }
@@ -971,5 +1030,5 @@ if ($errors.Count -gt 0) {
     [Console]::Error.WriteLine("FAIL: $($errors.Count) error(s).")
     exit 1
 }
-$cippMessage = if ($cippChecked) { " CIPP's own code imports all seven files, saves each one as the file holds it, lists all seven, and on a stand-in tenant creates exactly what the files hold, leaves the customer's own labels and policies alone, and puts back simulation and a removed block." } else { '' }
-Write-Output "PASS: 4 sensitivity labels with no encryption published by one policy, 1 DLP policy in simulation with 2 rules that take no action, and 2 retention policies that only keep; fixed IDs and names; the guide's tables match.$cippMessage"
+$cippMessage = if ($cippChecked) { " CIPP's own code imports all seven files, saves each one as the file holds it, lists all seven, and on a stand-in tenant that refuses a location a policy already has, creates exactly what the files hold with the labels in any order, leaves the customer's own labels and policies alone, and puts back simulation and a removed block. A second deploy of a label or a retention policy was run with the repeated location accepted and refused." } else { '' }
+Write-Output "PASS: 4 sensitivity labels with no encryption, each published by a policy of its own, 1 DLP policy in simulation with 2 rules that take no action, and 2 retention policies that only keep; fixed IDs and names; the guide's tables match.$cippMessage"

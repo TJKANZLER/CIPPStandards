@@ -1,0 +1,47 @@
+{
+  "TemplateType": "BaselineTemplate",
+  "templateName": "Shoothill - Add-on: Keep email for 7 years",
+  "description": "One retention policy that keeps every email for 7 years and deletes nothing. Assign only customers who have agreed the period. See DATA-PROTECTION.md.",
+  "assignedTenants": [
+    {
+      "label": "Exported Template",
+      "value": "Exported Template",
+      "type": "Tenant"
+    }
+  ],
+  "excludedTenants": [],
+  "alertEmails": "",
+  "alertWebhookUrl": "",
+  "disableAlerts": false,
+  "stages": [
+    {
+      "name": "Default",
+      "logic": "and",
+      "conditions": [],
+      "conditionGroups": [],
+      "standards": [
+        {
+          "standard": "RetentionCompliancePolicyTemplate",
+          "instance": "RetentionCompliancePolicyTemplate#e39ea570",
+          "variables": {
+            "retentionCompliancePolicyTemplate": {
+              "label": "Shoothill - Keep email for 7 years",
+              "value": "e39ea570-3228-5da6-be7c-9193ce100133"
+            }
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        }
+      ]
+    }
+  ],
+  "referencedTemplates": [
+    {
+      "partition": "RetentionCompliancePolicyTemplate",
+      "guid": "e39ea570-3228-5da6-be7c-9193ce100133",
+      "displayName": "Shoothill - Keep email for 7 years",
+      "path": "RetentionCompliancePolicyTemplate/Shoothill-Keep-Email-7-Years.json"
+    }
+  ]
+}

@@ -1,0 +1,288 @@
+{
+  "TemplateType": "BaselineTemplate",
+  "templateName": "Shoothill - Enhanced",
+  "description": "Report-only candidates for customers with a corporate-device or enhanced-security profile. These settings can disrupt authentication, BYOD, public groups, external sharing, add-ins, long-running sessions, user-driven device join/registration, Exchange Web Services clients, Direct Send mail flows, email sent to Teams channels and calendars shared outside the organisation. Two controls block sign-in for members and guests who have not signed in for a long time, and must never be fixed automatically while a tenant has emergency-access or service accounts that are not excluded. The Safe Documents setting also requires its own qualifying Microsoft 365 licence, and the Defender compliance connector requires validating device sync before any block behavior is trusted. Convert individual actions to Remediate only after customer approval and evidence of readiness.",
+  "assignedTenants": [
+    {
+      "label": "Exported Template",
+      "value": "Exported Template",
+      "type": "Tenant"
+    }
+  ],
+  "excludedTenants": [],
+  "alertEmails": "",
+  "alertWebhookUrl": "",
+  "disableAlerts": false,
+  "stages": [
+    {
+      "name": "Default",
+      "logic": "and",
+      "conditions": [],
+      "conditionGroups": [],
+      "standards": [
+        {
+          "standard": "SmartLockout",
+          "instance": "SmartLockout",
+          "variables": {
+            "LockoutDurationInSeconds": 60,
+            "LockoutThreshold": 10,
+            "EnableBannedPasswordCheckOnPremises": false,
+            "BannedPasswordCheckOnPremisesMode": "Audit"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "ActivityBasedTimeout",
+          "instance": "ActivityBasedTimeout",
+          "variables": {
+            "timeout": "12:00:00"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableOutlookAddins",
+          "instance": "DisableOutlookAddins",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EnforcePrivateGroups",
+          "instance": "EnforcePrivateGroups",
+          "variables": {
+            "ExcludedGroupNames": null
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableSMS",
+          "instance": "DisableSMS",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableVoice",
+          "instance": "DisableVoice",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableEmail",
+          "instance": "DisableEmail",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableReshare",
+          "instance": "DisableReshare",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "sharingCapability",
+          "instance": "sharingCapability",
+          "variables": {
+            "sharingCapability": 1
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "unmanagedSync",
+          "instance": "unmanagedSync",
+          "variables": {
+            "conditionalAccessPolicy": 1
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DefaultPlatformRestrictions",
+          "instance": "DefaultPlatformRestrictions",
+          "variables": {
+            "platformAndroidForWorkBlocked": false,
+            "personalAndroidForWorkBlocked": true,
+            "platformAndroidBlocked": false,
+            "personalAndroidBlocked": true,
+            "platformiOSBlocked": false,
+            "personaliOSBlocked": true,
+            "platformMacOSBlocked": false,
+            "personalMacOSBlocked": true,
+            "platformWindowsBlocked": false,
+            "personalWindowsBlocked": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "StaleEntraDevices",
+          "instance": "StaleEntraDevices",
+          "variables": {
+            "deviceAgeThreshold": 90,
+            "deviceDeleteThreshold": 0
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "AtpPolicyForO365",
+          "instance": "AtpPolicyForO365",
+          "variables": {
+            "AllowSafeDocsOpen": false
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EXODirectSend",
+          "instance": "EXODirectSend",
+          "variables": {
+            "rejectDirectSend": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DefenderCompliancePolicy",
+          "instance": "DefenderCompliancePolicy",
+          "variables": {
+            "ConnectWindows": true,
+            "windowsDeviceBlockedOnMissingPartnerData": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableEWS",
+          "instance": "DisableEWS",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "intuneRestrictUserDeviceJoin",
+          "instance": "intuneRestrictUserDeviceJoin",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "intuneRestrictUserDeviceRegistration",
+          "instance": "intuneRestrictUserDeviceRegistration",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "OWAAttachmentRestrictions",
+          "instance": "OWAAttachmentRestrictions",
+          "variables": {
+            "ConditionalAccessPolicy": "ReadOnly"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SpamFilterPolicy",
+          "instance": "SpamFilterPolicy",
+          "variables": {
+            "name": "Shoothill Default Anti-Spam Policy",
+            "BulkThreshold": 6,
+            "SpamAction": "MoveToJmf",
+            "SpamQuarantineTag": "AdminOnlyAccessPolicy",
+            "HighConfidenceSpamAction": "Quarantine",
+            "HighConfidenceSpamQuarantineTag": "AdminOnlyAccessPolicy",
+            "BulkSpamAction": "MoveToJmf",
+            "BulkQuarantineTag": "AdminOnlyAccessPolicy",
+            "PhishSpamAction": "Quarantine",
+            "PhishQuarantineTag": "AdminOnlyAccessPolicy",
+            "HighConfidencePhishQuarantineTag": "AdminOnlyAccessPolicy",
+            "IncreaseScoreWithImageLinks": false,
+            "IncreaseScoreWithBizOrInfoUrls": false,
+            "MarkAsSpamFramesInHtml": false,
+            "MarkAsSpamObjectTagsInHtml": false,
+            "MarkAsSpamEmbedTagsInHtml": false,
+            "MarkAsSpamFormTagsInHtml": false,
+            "MarkAsSpamWebBugsInHtml": false,
+            "MarkAsSpamSensitiveWordList": false,
+            "EnableLanguageBlockList": false,
+            "LanguageBlockList": null,
+            "EnableRegionBlockList": false,
+            "RegionBlockList": null,
+            "AllowedSenderDomains": null
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableGuests",
+          "instance": "DisableGuests",
+          "variables": {
+            "days": 90,
+            "deleteGraceDays": 0,
+            "IncludeNeverSignedIn": false
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableInactiveUsers",
+          "instance": "DisableInactiveUsers",
+          "variables": {
+            "days": 180
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "TeamsEmailIntegration",
+          "instance": "TeamsEmailIntegration",
+          "variables": {
+            "AllowEmailIntoChannel": false
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableExternalCalendarSharing",
+          "instance": "DisableExternalCalendarSharing",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        }
+      ]
+    }
+  ],
+  "referencedTemplates": []
+}

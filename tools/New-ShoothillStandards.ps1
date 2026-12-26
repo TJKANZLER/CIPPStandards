@@ -413,7 +413,7 @@ Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000001' `
     -FileName 'Shoothill-Core-Foundation.json' `
     -TemplateName 'Shoothill - Core' `
-    -Description '<p>Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls, including the sign-in page check that warns users on a copied Microsoft sign-in page. Imported unassigned and manual-only; assign to the approved Shoothill managed-tenant group after pilot validation.</p>' `
+    -Description '<p>Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls, including the sign-in page check that warns users on a copied Microsoft sign-in page. Imported unassigned; assign to the approved Shoothill managed-tenant group after pilot validation.</p>' `
     -Standards (New-StandardsMap -Names $coreNames -Action Remediate)
 
 Write-StandardsTemplate `

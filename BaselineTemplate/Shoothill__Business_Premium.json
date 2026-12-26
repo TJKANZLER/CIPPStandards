@@ -1,0 +1,312 @@
+{
+  "TemplateType": "BaselineTemplate",
+  "templateName": "Shoothill - Business Premium",
+  "description": "Shoothill security layer for Microsoft 365 Business Premium tenants. Includes Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls, a starter banned-password list and the Check by CyberDrain browser extension for Windows devices in Intune. Validate licensing, mail flow, device enrolment and customer exceptions before assignment.",
+  "assignedTenants": [
+    {
+      "label": "Exported Template",
+      "value": "Exported Template",
+      "type": "Tenant"
+    }
+  ],
+  "excludedTenants": [],
+  "alertEmails": "",
+  "alertWebhookUrl": "",
+  "disableAlerts": false,
+  "stages": [
+    {
+      "name": "Default",
+      "logic": "and",
+      "conditions": [],
+      "conditionGroups": [],
+      "standards": [
+        {
+          "standard": "DisableBasicAuthSMTP",
+          "instance": "DisableBasicAuthSMTP",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "OauthConsent",
+          "instance": "OauthConsent",
+          "variables": {
+            "AllowedApps": ""
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EnableAppConsentRequests",
+          "instance": "EnableAppConsentRequests",
+          "variables": {
+            "ReviewerRoles": {
+              "label": "Cloud Application Administrator",
+              "value": "158c047a-c907-4556-b7ef-446551a6b5f7"
+            }
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EXODisableAutoForwarding",
+          "instance": "EXODisableAutoForwarding",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EXOOutboundSpamLimits",
+          "instance": "EXOOutboundSpamLimits",
+          "variables": {
+            "recipientLimitExternalPerHour": 400,
+            "recipientLimitInternalPerHour": 800,
+            "recipientLimitPerDay": 800,
+            "actionWhenThresholdReached": "BlockUser"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableSharedMailbox",
+          "instance": "DisableSharedMailbox",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableResourceMailbox",
+          "instance": "DisableResourceMailbox",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableSharePointLegacyAuth",
+          "instance": "DisableSharePointLegacyAuth",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SPExternalUserExpiration",
+          "instance": "SPExternalUserExpiration",
+          "variables": {
+            "days": 60
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SPEmailAttestation",
+          "instance": "SPEmailAttestation",
+          "variables": {
+            "days": 15
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "intuneRequireMFA",
+          "instance": "intuneRequireMFA",
+          "variables": {
+            "state": "required"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "intuneDeviceReg",
+          "instance": "intuneDeviceReg",
+          "variables": {
+            "max": 20
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "IntuneComplianceSettings",
+          "instance": "IntuneComplianceSettings",
+          "variables": {
+            "secureByDefault": true,
+            "deviceComplianceCheckinThresholdDays": 30
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "AntiPhishPolicy",
+          "instance": "AntiPhishPolicy",
+          "variables": {
+            "name": "Shoothill Default Anti-Phishing Policy",
+            "PhishThresholdLevel": "2",
+            "EnableFirstContactSafetyTips": true,
+            "EnableSimilarUsersSafetyTips": true,
+            "EnableSimilarDomainsSafetyTips": true,
+            "EnableUnusualCharactersSafetyTips": true,
+            "AuthenticationFailAction": "Quarantine",
+            "SpoofQuarantineTag": "AdminOnlyAccessPolicy",
+            "TargetedUserProtectionAction": "Quarantine",
+            "TargetedUserQuarantineTag": "AdminOnlyAccessPolicy",
+            "TargetedDomainProtectionAction": "Quarantine",
+            "TargetedDomainQuarantineTag": "AdminOnlyAccessPolicy",
+            "MailboxIntelligenceProtectionAction": "Quarantine",
+            "MailboxIntelligenceQuarantineTag": "AdminOnlyAccessPolicy"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SafeAttachmentPolicy",
+          "instance": "SafeAttachmentPolicy",
+          "variables": {
+            "name": "Shoothill Default Safe Attachments Policy",
+            "SafeAttachmentAction": "DynamicDelivery",
+            "QuarantineTag": "AdminOnlyAccessPolicy",
+            "Redirect": false
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SafeLinksPolicy",
+          "instance": "SafeLinksPolicy",
+          "variables": {
+            "name": "Shoothill Default Safe Links Policy",
+            "AllowClickThrough": false,
+            "DisableUrlRewrite": false,
+            "EnableOrganizationBranding": true,
+            "DoNotRewriteUrls": null
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "MalwareFilterPolicy",
+          "instance": "MalwareFilterPolicy",
+          "variables": {
+            "name": "Shoothill Default Malware Policy",
+            "FileTypeAction": "Quarantine",
+            "QuarantineTag": "AdminOnlyAccessPolicy",
+            "EnableInternalSenderAdminNotifications": false,
+            "EnableExternalSenderAdminNotifications": false
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EmptyFilterIPAllowList",
+          "instance": "EmptyFilterIPAllowList",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "RestrictThirdPartyStorageServices",
+          "instance": "RestrictThirdPartyStorageServices",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "intuneDeviceRegLocalAdmins",
+          "instance": "intuneDeviceRegLocalAdmins",
+          "variables": {
+            "enableGlobalAdmins": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableSelfServiceLicenses",
+          "instance": "DisableSelfServiceLicenses",
+          "variables": {
+            "Exclusions": "",
+            "DisableTrials": true
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "GuestInvite",
+          "instance": "GuestInvite",
+          "variables": {
+            "allowInvitesFrom": "adminsGuestInvitersAndAllMembers"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DisableQRCodePin",
+          "instance": "DisableQRCodePin",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "DeployCheckChromeExtension",
+          "instance": "DeployCheckChromeExtension",
+          "variables": {
+            "showNotifications": true,
+            "enableValidPageBadge": false,
+            "enablePageBlocking": true,
+            "forceToolbarPin": false,
+            "enableCippReporting": true,
+            "updateInterval": 24,
+            "enableDebugLogging": false,
+            "enableGenericWebhook": false,
+            "domainSquattingEnabled": true,
+            "AssignTo": "AllDevices"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "CustomBannedPasswordList",
+          "instance": "CustomBannedPasswordList",
+          "variables": {
+            "BannedWords": "password,welcome,letmein,changeme,qwerty,secret,spring,summer,autumn,winter,january,february,march,april,june,july,august,september,october,november,december,monday,tuesday,wednesday,thursday,friday,saturday,sunday"
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "intuneDeviceRetirementDays",
+          "instance": "intuneDeviceRetirementDays",
+          "variables": {
+            "days": 90
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        }
+      ]
+    }
+  ],
+  "referencedTemplates": []
+}

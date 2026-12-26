@@ -64,7 +64,7 @@ Every item remains `Report` only in the shipped template.
 | `DefenderCompliancePolicy` | Connecting Windows forces Microsoft's own "block if partner data unavailable" coupling on; too aggressive to enforce before device sync is validated per tenant |
 | `OWAAttachmentRestrictions` | Read-only web access on unmanaged devices must align with Conditional Access and customer BYOD requirements |
 | `SpamFilterPolicy` | A named priority-zero anti-spam policy can conflict with Microsoft Standard/Strict preset policies or existing custom policies |
-| `DisableInactiveUsers` | Blocks sign-in for every cloud-only member who has not signed in for 180 days, including accounts that have never signed in. Emergency-access accounts and service accounts are exactly that, so the report needs a person to read it |
+| `DisableInactiveUsers` | Blocks sign-in for every cloud-only member whose last successful sign-in was more than 180 days ago. An account that has never signed in is left alone. Emergency-access accounts and service accounts that signed in once are exactly what it catches, so the report needs a person to read it |
 | `DisableGuests` | Blocks sign-in for guests who have not signed in for 90 days. Deletion is off and guests who never accepted their invitation are left alone |
 | `TeamsEmailIntegration` | Switches off channel email addresses. Alerts, scanners and suppliers that email a Teams channel stop arriving |
 | `DisableExternalCalendarSharing` | Stops users sharing their calendar with people outside the organisation |

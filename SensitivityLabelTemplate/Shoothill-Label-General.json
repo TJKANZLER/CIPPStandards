@@ -9,8 +9,8 @@
     "ContentType": "File, Email",
     "Priority": 1,
     "PolicyParams": {
-      "Name": "Shoothill - Sensitivity labels",
-      "Comment": "Publishes the four Shoothill starter labels to everyone. No default label. Labelling is not mandatory.",
+      "Name": "Shoothill - Publish General",
+      "Comment": "Publishes the Shoothill starter label General to everyone. No default label. Labelling is not mandatory.",
       "ExchangeLocation": "All"
     }
   }

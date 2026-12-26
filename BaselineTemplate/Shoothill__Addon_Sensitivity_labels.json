@@ -1,0 +1,104 @@
+{
+  "TemplateType": "BaselineTemplate",
+  "templateName": "Shoothill - Add-on: Sensitivity labels",
+  "description": "Four sensitivity labels for files and email: Public, General, Confidential and Highly Confidential. No encryption. Assign only customers who have agreed to them and have no labels of their own. See DATA-PROTECTION.md.",
+  "assignedTenants": [
+    {
+      "label": "Exported Template",
+      "value": "Exported Template",
+      "type": "Tenant"
+    }
+  ],
+  "excludedTenants": [],
+  "alertEmails": "",
+  "alertWebhookUrl": "",
+  "disableAlerts": false,
+  "stages": [
+    {
+      "name": "Default",
+      "logic": "and",
+      "conditions": [],
+      "conditionGroups": [],
+      "standards": [
+        {
+          "standard": "SensitivityLabelTemplate",
+          "instance": "SensitivityLabelTemplate#10f6c98f",
+          "variables": {
+            "sensitivityLabelTemplate": {
+              "label": "Public",
+              "value": "10f6c98f-47ad-5847-b896-f1869acb66b6"
+            }
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SensitivityLabelTemplate",
+          "instance": "SensitivityLabelTemplate#c5a8d1e4",
+          "variables": {
+            "sensitivityLabelTemplate": {
+              "label": "General",
+              "value": "c5a8d1e4-7916-539b-904d-675380578583"
+            }
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SensitivityLabelTemplate",
+          "instance": "SensitivityLabelTemplate#5acc25b7",
+          "variables": {
+            "sensitivityLabelTemplate": {
+              "label": "Confidential",
+              "value": "5acc25b7-7609-5f45-8aca-4b93431fe229"
+            }
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "SensitivityLabelTemplate",
+          "instance": "SensitivityLabelTemplate#31237c39",
+          "variables": {
+            "sensitivityLabelTemplate": {
+              "label": "Highly Confidential",
+              "value": "31237c39-f224-564f-aa9e-bee2933b6033"
+            }
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        }
+      ]
+    }
+  ],
+  "referencedTemplates": [
+    {
+      "partition": "SensitivityLabelTemplate",
+      "guid": "10f6c98f-47ad-5847-b896-f1869acb66b6",
+      "displayName": "Public",
+      "path": "SensitivityLabelTemplate/Shoothill-Label-Public.json"
+    },
+    {
+      "partition": "SensitivityLabelTemplate",
+      "guid": "c5a8d1e4-7916-539b-904d-675380578583",
+      "displayName": "General",
+      "path": "SensitivityLabelTemplate/Shoothill-Label-General.json"
+    },
+    {
+      "partition": "SensitivityLabelTemplate",
+      "guid": "5acc25b7-7609-5f45-8aca-4b93431fe229",
+      "displayName": "Confidential",
+      "path": "SensitivityLabelTemplate/Shoothill-Label-Confidential.json"
+    },
+    {
+      "partition": "SensitivityLabelTemplate",
+      "guid": "31237c39-f224-564f-aa9e-bee2933b6033",
+      "displayName": "Highly Confidential",
+      "path": "SensitivityLabelTemplate/Shoothill-Label-Highly-Confidential.json"
+    }
+  ]
+}

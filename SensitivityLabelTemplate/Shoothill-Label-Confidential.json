@@ -15,8 +15,8 @@
     "ApplyContentMarkingFooterFontColor": "#000000",
     "ApplyContentMarkingFooterMargin": 15,
     "PolicyParams": {
-      "Name": "Shoothill - Sensitivity labels",
-      "Comment": "Publishes the four Shoothill starter labels to everyone. No default label. Labelling is not mandatory.",
+      "Name": "Shoothill - Publish Confidential",
+      "Comment": "Publishes the Shoothill starter label Confidential to everyone. No default label. Labelling is not mandatory.",
       "ExchangeLocation": "All"
     }
   }

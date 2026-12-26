@@ -329,12 +329,21 @@ $otherTemplateFolders = [ordered]@{
     SensitivityLabelTemplate          = 'tools/Test-PurviewTemplates.ps1'
     DlpCompliancePolicyTemplate       = 'tools/Test-PurviewTemplates.ps1'
     RetentionCompliancePolicyTemplate = 'tools/Test-PurviewTemplates.ps1'
+    BaselineTemplate                  = 'tools/Test-ShoothillBaselines.ps1'
 }
 $repositoryPath = (Resolve-Path -LiteralPath $RepositoryRoot).Path
 $importedFolders = @((Resolve-Path -LiteralPath $templateRoot).Path) + @($otherTemplateFolders.Keys | ForEach-Object { Join-Path $repositoryPath $_ })
-$allJson = @(Get-ChildItem -LiteralPath $RepositoryRoot -Filter '*.json' -File -Recurse)
+# CIPP takes any path that ends in .json, in any letter case and in any folder, hidden
+# folders included. Git's own folder is not part of the repository's files.
+$gitFolder = Join-Path $repositoryPath '.git'
+$allJson = @(Get-ChildItem -LiteralPath $RepositoryRoot -File -Recurse -Force |
+        Where-Object { $_.Name -match '\.json$' -and $_.FullName -ne $gitFolder -and -not $_.FullName.StartsWith($gitFolder + [System.IO.Path]::DirectorySeparatorChar) })
 foreach ($json in $allJson) {
-    if ($json.Directory.FullName -notin $importedFolders) {
+    if ($json.Name -cnotmatch '\.json$') {
+        # The folders' own checks list files by the lower-case ending and would not see it.
+        $errors.Add("JSON file whose name does not end in lower-case .json would still be picked up by the CIPP repository importer: $($json.FullName)")
+    }
+    elseif ($json.Directory.FullName -notin $importedFolders) {
         $errors.Add("JSON outside StandardsTemplateV2, $($otherTemplateFolders.Keys -join ', ') would be picked up by the CIPP repository importer: $($json.FullName)")
     }
 }

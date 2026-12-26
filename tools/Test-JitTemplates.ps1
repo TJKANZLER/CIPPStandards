@@ -126,7 +126,8 @@ $fixedValues = [ordered]@{
     createdBy                         = 'CIPP-Standards repository'
 }
 $emptyLists = @('defaultGroups', 'defaultNotificationActions', 'defaultVacationCAPolicy')
-# The one variable CIPP 11.6.0 and later both fill in on the JIT Admin form.
+# The one variable allowed. CIPP 11.6.0 and later fill in this and %cipptechnicianupn% on
+# the JIT Admin form. The second holds an @ and a domain, which a username cannot.
 $allowedVariables = @('cipptechnician')
 
 function Read-TemplateRow {
@@ -243,7 +244,7 @@ foreach ($fileName in $expectedAdmin.Keys) {
     $text = $template | ConvertTo-Json -Depth 20 -Compress
     $variables = @([regex]::Matches($text, '%([A-Za-z0-9_]+)%') | ForEach-Object { $_.Groups[1].Value.ToLowerInvariant() } | Sort-Object -Unique)
     foreach ($variable in @($variables | Where-Object { $_ -notin $allowedVariables })) {
-        $errors.Add("$fileName`: uses %$variable%. Only %cipptechnician% is filled in by every CIPP version from 11.6.0; anything else would be left in the account's name as typed.")
+        $errors.Add("$fileName`: uses %$variable%. Only %cipptechnician% is allowed: CIPP fills in nothing else from 11.6.0 on that can go in a username, and an unfilled variable is left in the account's name as typed.")
     }
     # With the technician's account name in place the username must be a valid sign-in name.
     $sample = "$($template.defaultUserName)" -replace '%cipptechnician%', 'first.last'
@@ -296,6 +297,16 @@ else {
     $insideText = 'The 14 roles include {0} and {1}.' -f ($inside[0..($inside.Count - 2)] -join ', '), $inside[-1]
     $outsideText = '{0} and {1} are not among the 14' -f ($outside[0..($outside.Count - 2)] -join ', '), $outside[-1]
     foreach ($sentence in @($insideText, $outsideText)) {
+        if (-not $guide.Contains($sentence)) { $errors.Add("JIT-ADMIN.md must say: $sentence") }
+    }
+    # How far the compliant-device policies for every account reach. The check against the
+    # Conditional Access repository holds the policies to the same statements.
+    foreach ($sentence in @(
+            '| CA302, CA303, compliant device on Windows and macOS | Every account | Desktop and mobile apps are blocked'
+            'A browser is not covered by these two.'
+            '| CA306, compliant device on Linux | Every account | Blocked on a Linux laptop'
+            'in a browser too.'
+        )) {
         if (-not $guide.Contains($sentence)) { $errors.Add("JIT-ADMIN.md must say: $sentence") }
     }
 }
@@ -476,6 +487,37 @@ if ($ConditionalAccessRepositoryPath) {
             $errors.Add("$policyFile no longer leaves partner sign-ins out. Update the Conditional Access section of JIT-ADMIN.md.")
         }
     }
+
+    # The guide's rows for the policies that apply to every account, and how far each reaches.
+    # A compliant-device policy for desktop and mobile apps does not cover a browser.
+    $everyonePolicies = [ordered]@{
+        'MSP-CA002-Global-Require-MFA.json'                    = @{ Clients = 'all'; Platforms = ''; Grant = '' }
+        'MSP-CA011-Global-Block-Outside-AllowedCountries.json' = @{ Clients = 'all'; Platforms = ''; Grant = 'block' }
+        'MSP-CA302-Windows-Require-CompliantDevice.json'       = @{ Clients = 'mobileAppsAndDesktopClients'; Platforms = 'windows'; Grant = 'compliantDevice' }
+        'MSP-CA303-macOS-Require-CompliantDevice.json'         = @{ Clients = 'mobileAppsAndDesktopClients'; Platforms = 'macOS'; Grant = 'compliantDevice' }
+        'MSP-CA306-Linux-Require-CompliantDevice.json'         = @{ Clients = 'all'; Platforms = 'linux'; Grant = 'compliantDevice' }
+    }
+    $adminReach = [ordered]@{
+        'MSP-CA102-Admins-Require-CompliantDevice.json'          = @{ Clients = 'all'; Grant = 'compliantDevice' }
+        'MSP-CA103-Admins-Block-Outside-TrustedLocations.json'   = @{ Clients = 'all'; Grant = 'block' }
+        'MSP-CA100-Admins-Require-PhishingResistantMFA.json'     = @{ Clients = 'all'; Grant = '' }
+    }
+    foreach ($policyFile in @($everyonePolicies.Keys) + @($adminReach.Keys)) {
+        $policyPath = Join-Path $policyRoot $policyFile
+        if (-not (Test-Path -LiteralPath $policyPath)) { $errors.Add("Conditional Access policy not found: $policyPath"); continue }
+        $policy = Get-Content -LiteralPath $policyPath -Raw | ConvertFrom-Json -Depth 30
+        $everyone = $everyonePolicies.Contains($policyFile)
+        $want = if ($everyone) { $everyonePolicies[$policyFile] } else { $adminReach[$policyFile] }
+        $update = 'Update the Conditional Access table in JIT-ADMIN.md and this check.'
+        if ($everyone -and @($policy.conditions.users.includeUsers) -notcontains 'All') { $errors.Add("$policyFile no longer applies to every account. $update") }
+        if ((@($policy.conditions.clientAppTypes | Sort-Object) -join ',') -cne $want.Clients) { $errors.Add("$policyFile now applies to the client types '$(@($policy.conditions.clientAppTypes) -join ', ')', not '$($want.Clients)'. $update") }
+        if ($everyone -and (@($policy.conditions.platforms.includePlatforms | Sort-Object) -join ',') -cne $want.Platforms) { $errors.Add("$policyFile now applies to the platforms '$(@($policy.conditions.platforms.includePlatforms) -join ', ')', not '$($want.Platforms)'. $update") }
+        if ($want.Grant -and @($policy.grantControls.builtInControls) -notcontains $want.Grant) { $errors.Add("$policyFile no longer asks for '$($want.Grant)'. $update") }
+        if ($everyone -and "$($policy.conditions.users.excludeGuestsOrExternalUsers.guestOrExternalUserTypes)" -notmatch '(^|,)serviceProvider(,|$)') { $errors.Add("$policyFile no longer leaves partner sign-ins out. $update") }
+    }
+    if ("$((Get-Content -LiteralPath (Join-Path $policyRoot 'MSP-CA100-Admins-Require-PhishingResistantMFA.json') -Raw | ConvertFrom-Json -Depth 30).grantControls.authenticationStrength.displayName)" -notlike 'Phishing-resistant*') {
+        $errors.Add('MSP-CA100 no longer asks for phishing-resistant MFA. Update the Conditional Access table in JIT-ADMIN.md and this check.')
+    }
     $conditionalAccessChecked = $true
 }
 
@@ -485,5 +527,5 @@ if ($errors.Count -gt 0) {
     exit 1
 }
 $cippMessage = if ($cippChecked) { " CIPP's own code lists all of them for a tenant, and holds a technician with the role template to its roles." } else { '' }
-$conditionalAccessMessage = if ($conditionalAccessChecked) { " The Conditional Access baseline's admin policies apply to the 14 roles the guide lists." } else { '' }
+$conditionalAccessMessage = if ($conditionalAccessChecked) { " The Conditional Access baseline's policies reach the accounts, roles, platforms and apps the guide's table says." } else { '' }
 Write-Output "PASS: $($adminTemplates.Count) JIT admin templates and 1 JIT role template with fixed IDs, names, roles and lengths; every account is deleted at the end and none lasts over 8 hours; the guide's table matches.$cippMessage$conditionalAccessMessage"

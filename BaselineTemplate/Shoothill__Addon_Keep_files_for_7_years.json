@@ -1,0 +1,47 @@
+{
+  "TemplateType": "BaselineTemplate",
+  "templateName": "Shoothill - Add-on: Keep files for 7 years",
+  "description": "One retention policy that keeps every file in SharePoint, OneDrive and Microsoft 365 Groups for 7 years and deletes nothing. It stops anyone deleting a site, library or list and uses SharePoint storage. Assign only customers who have asked for it. See DATA-PROTECTION.md.",
+  "assignedTenants": [
+    {
+      "label": "Exported Template",
+      "value": "Exported Template",
+      "type": "Tenant"
+    }
+  ],
+  "excludedTenants": [],
+  "alertEmails": "",
+  "alertWebhookUrl": "",
+  "disableAlerts": false,
+  "stages": [
+    {
+      "name": "Default",
+      "logic": "and",
+      "conditions": [],
+      "conditionGroups": [],
+      "standards": [
+        {
+          "standard": "RetentionCompliancePolicyTemplate",
+          "instance": "RetentionCompliancePolicyTemplate#06e5bfe0",
+          "variables": {
+            "retentionCompliancePolicyTemplate": {
+              "label": "Shoothill - Keep files for 7 years",
+              "value": "06e5bfe0-733c-5046-9d85-82b183eb84d0"
+            }
+          },
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        }
+      ]
+    }
+  ],
+  "referencedTemplates": [
+    {
+      "partition": "RetentionCompliancePolicyTemplate",
+      "guid": "06e5bfe0-733c-5046-9d85-82b183eb84d0",
+      "displayName": "Shoothill - Keep files for 7 years",
+      "path": "RetentionCompliancePolicyTemplate/Shoothill-Keep-Files-7-Years.json"
+    }
+  ]
+}
