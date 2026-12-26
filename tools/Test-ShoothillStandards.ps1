@@ -326,6 +326,9 @@ $otherTemplateFolders = [ordered]@{
     TransportTemplate = 'tools/Test-TransportTemplates.ps1'
     JITAdminTemplate  = 'tools/Test-JitTemplates.ps1'
     JITRoleTemplate   = 'tools/Test-JitTemplates.ps1'
+    SensitivityLabelTemplate          = 'tools/Test-PurviewTemplates.ps1'
+    DlpCompliancePolicyTemplate       = 'tools/Test-PurviewTemplates.ps1'
+    RetentionCompliancePolicyTemplate = 'tools/Test-PurviewTemplates.ps1'
 }
 $repositoryPath = (Resolve-Path -LiteralPath $RepositoryRoot).Path
 $importedFolders = @((Resolve-Path -LiteralPath $templateRoot).Path) + @($otherTemplateFolders.Keys | ForEach-Object { Join-Path $repositoryPath $_ })

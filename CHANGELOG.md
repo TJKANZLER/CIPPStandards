@@ -31,6 +31,16 @@ JIT admin templates, new in this release. They only fill in CIPP's JIT Admin for
 - `tools/Test-JitTemplates.ps1` holds every name, role, length and ID, checks the guide's table against them, and fails if the technicians' list ever holds a role that can take a tenant over. With a CIPP clone it runs CIPP's own listing and role-limit code on the files, and with the Conditional Access baseline it checks the 14 administrator roles the guide names.
 - Checked offline against CIPP 11.6.0 and 11.6.1. Not yet imported into a CIPP or used on a tenant.
 
+Data protection templates, new in this release. None is in a tier, and nothing reaches a tenant until a technician deploys one there.
+
+- **Four sensitivity labels in `SensitivityLabelTemplate/`**: `Public`, `General`, `Confidential` and `Highly Confidential`, for files and email. None encrypts. The top two add a footer in the wording Microsoft's own default labels use. One policy, `Shoothill - Sensitivity labels`, publishes them to everyone, with no default label and nothing mandatory. In the tenant each label is named `Shoothill - ` and its display name, so CIPP never finds and rewrites a label the customer already has.
+- **One DLP policy in `DlpCompliancePolicyTemplate/`**: `Shoothill - UK financial and personal data`. It watches email, SharePoint and OneDrive for card numbers, National Insurance numbers, passport numbers and NHS numbers going outside the organisation, with Microsoft's own counts: 1 to 9 is the low rule, 10 or more the high one. It runs in simulation and neither rule blocks, notifies or alerts. SWIFT codes and IBANs are left out, because they sit in the footer of every invoice.
+- **Two retention policies in `RetentionCompliancePolicyTemplate/`**: `Shoothill - Keep email for 7 years` (every mailbox) and `Shoothill - Keep files for 7 years` (SharePoint, OneDrive and Microsoft 365 groups, counted from a file's last change). Both only keep. Neither covers Teams messages and neither asks for Preservation Lock.
+- `DATA-PROTECTION.md` says what each one changes for the customer. Three things to know before deploying: do not deploy the labels to a tenant that already has labels, because Microsoft's own defaults use the same four names; the policy that keeps files stops anyone deleting a SharePoint site, library or list and uses the customer's storage; and how long to keep personal data is the customer's decision.
+- `tools/Test-PurviewTemplates.ps1` holds every setting that decides what a template does and checks the guide's tables against them. With a CIPP clone it runs CIPP's own code on the files against a stand-in tenant: the repository import, saving, listing, and the Baselines code that checks a tenant and deploys to it. That is where the guide's account of what CIPP puts back, and what it reports but cannot take off, comes from.
+- `tools/Test-ShoothillStandards.ps1` now accepts JSON in the three new folders.
+- Checked offline against CIPP 11.6.0 and 11.6.1. Not yet imported into a CIPP or deployed to a tenant, so nothing here shows that Microsoft accepts every setting.
+
 A baseline already made from a standards template does not pick the twelve new controls up by itself. See step 9 of `DEPLOYMENT.md`: either add the new controls in the baseline editor, or migrate again and re-assign the tenants.
 
 ## 2.0.1 — 2026-12-25

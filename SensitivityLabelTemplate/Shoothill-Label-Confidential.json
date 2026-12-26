@@ -1,0 +1,23 @@
+{
+  "PartitionKey": "SensitivityLabelTemplate",
+  "RowKey": "5acc25b7-7609-5f45-8aca-4b93431fe229",
+  "JSON": {
+    "DisplayName": "Confidential",
+    "Name": "Shoothill - Confidential",
+    "Comment": "Shoothill starter label 3 of 4. No encryption. Deployed by CIPP, which writes these settings again on every run.",
+    "Tooltip": "Sensitive business information that could cause harm in the wrong hands, such as contracts, pricing, staff records and customer data. Share it only with people who need it.",
+    "ContentType": "File, Email",
+    "Priority": 2,
+    "ApplyContentMarkingFooterEnabled": true,
+    "ApplyContentMarkingFooterText": "Classified as Confidential",
+    "ApplyContentMarkingFooterAlignment": "Left",
+    "ApplyContentMarkingFooterFontSize": 10,
+    "ApplyContentMarkingFooterFontColor": "#000000",
+    "ApplyContentMarkingFooterMargin": 15,
+    "PolicyParams": {
+      "Name": "Shoothill - Sensitivity labels",
+      "Comment": "Publishes the four Shoothill starter labels to everyone. No default label. Labelling is not mandatory.",
+      "ExchangeLocation": "All"
+    }
+  }
+}

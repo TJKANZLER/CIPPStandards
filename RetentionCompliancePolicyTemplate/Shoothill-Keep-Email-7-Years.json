@@ -1,0 +1,17 @@
+{
+  "PartitionKey": "RetentionCompliancePolicyTemplate",
+  "RowKey": "e39ea570-3228-5da6-be7c-9193ce100133",
+  "JSON": {
+    "name": "Shoothill - Keep email for 7 years",
+    "comments": "Keeps a copy of every email for 7 years from the day it was sent or received, even if it is deleted. Deletes nothing. Deployed by CIPP.",
+    "Comment": "Keeps a copy of every email for 7 years from the day it was sent or received, even if it is deleted. Deletes nothing. Deployed by CIPP.",
+    "Enabled": true,
+    "ExchangeLocation": "All",
+    "RuleParams": {
+      "Name": "Shoothill - Keep email for 7 years rule",
+      "RetentionDuration": 2555,
+      "RetentionComplianceAction": "Keep",
+      "ExpirationDateOption": "CreationAgeInDays"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Shoothill CIPP Standards
 
-Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports the four files in `StandardsTemplateV2/` straight from this repository, and they are run through CIPP **Baselines**. The repository also holds an opt-in [email signature rule](#email-signature-rule) and a set of [JIT admin templates](#jit-admin-templates). Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
+Microsoft 365 standards templates for CIPP, split by licence tier. CIPP imports the four files in `StandardsTemplateV2/` straight from this repository, and they are run through CIPP **Baselines**. The repository also holds an opt-in [email signature rule](#email-signature-rule), a set of [JIT admin templates](#jit-admin-templates) and seven [data protection templates](#data-protection-templates). Conditional Access is kept in the separate `TJKANZLER/ConditionalAccessBaseline` repository.
 
 ## Templates
 
@@ -44,6 +44,12 @@ Eight templates in `JITAdminTemplate/` for CIPP's **JIT Admin** form, one per ki
 
 A template only fills in the form. Nothing reaches a tenant until a technician submits it, and the role list does nothing until it is chosen on a CIPP custom role. On a tenant with the Conditional Access baseline enforced, a JIT account can be blocked at sign-in. [JIT-ADMIN.md](JIT-ADMIN.md) has that, the CIPP settings to make first and every step.
 
+## Data protection templates
+
+Seven templates for Microsoft Purview. `SensitivityLabelTemplate/` holds four sensitivity labels (`Public`, `General`, `Confidential`, `Highly Confidential`) with no encryption, published to everyone by one policy that sets no default and makes nothing mandatory. `DlpCompliancePolicyTemplate/` holds one DLP policy that watches email, SharePoint and OneDrive for card numbers and UK personal identifiers going outside the organisation. It runs in simulation and its rules take no action. `RetentionCompliancePolicyTemplate/` holds two policies that keep email and files for seven years and delete nothing.
+
+They belong to no tier and each is a decision for one customer: the labels put a new button in Office, and the policy that keeps files stops anyone deleting a SharePoint site or library. [DATA-PROTECTION.md](DATA-PROTECTION.md) has what each one changes, what to agree with the customer first, and every step.
+
 ## What is in the repository
 
 | Path | Purpose |
@@ -61,13 +67,17 @@ A template only fills in the form. Nothing reaches a tenant until a technician s
 | `tools/New-ShoothillJitTemplates.ps1` | Generates the JIT templates. The roles, lengths and account naming live here. |
 | `tools/Test-JitTemplates.ps1` | Checks the JIT templates and the table in the guide, and with a CIPP clone runs CIPP's own listing and role-limit code on them offline. |
 | [JIT-ADMIN.md](JIT-ADMIN.md) | How to set up and use the JIT admin templates. |
+| `SensitivityLabelTemplate/`, `DlpCompliancePolicyTemplate/`, `RetentionCompliancePolicyTemplate/` | The four sensitivity labels, the DLP policy and the two retention policies CIPP imports. Generated, so never edit them by hand. |
+| `tools/New-ShoothillPurviewTemplates.ps1` | Generates the data protection templates. The label wording, the DLP rules and the retention periods live here. |
+| `tools/Test-PurviewTemplates.ps1` | Checks the data protection templates and the tables in the guide, and with a CIPP clone runs CIPP's own import, save, list and deploy code on them against a stand-in tenant. |
+| [DATA-PROTECTION.md](DATA-PROTECTION.md) | What the data protection templates do and how to deploy them. |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to deploy, tier by tier. |
 | [STANDARDS-MATRIX.md](STANDARDS-MATRIX.md) | What each template sets, the design decisions, and what is left out on purpose. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
 
 No tenant names, tenant IDs, addresses or other customer data belong in this repository. Targeting, exceptions and each customer's signature details are set in CIPP.
 
-CIPP imports every JSON file in the repository, whatever folder it is in. `StandardsTemplateV2/`, `TransportTemplate/`, `JITAdminTemplate/` and `JITRoleTemplate/` are the only folders that may hold one, and the checks fail on any other.
+CIPP imports every JSON file in the repository, whatever folder it is in. `StandardsTemplateV2/`, `TransportTemplate/`, `JITAdminTemplate/`, `JITRoleTemplate/`, `SensitivityLabelTemplate/`, `DlpCompliancePolicyTemplate/` and `RetentionCompliancePolicyTemplate/` are the only folders that may hold one, and the checks fail on any other.
 
 ## Change a template
 
@@ -115,6 +125,17 @@ The JIT templates have their own generator and check too:
 ```
 
 The check holds every template's name, roles, length and `RowKey`, and the table in `JIT-ADMIN.md`. Change those together.
+
+So do the data protection templates:
+
+```powershell
+./tools/New-ShoothillPurviewTemplates.ps1
+./tools/Test-PurviewTemplates.ps1
+./tools/Test-PurviewTemplates.ps1 -CippRepositoryPath /path/to/CIPP
+./tools/Test-ShoothillStandards.ps1
+```
+
+The check holds every setting that decides what a template does, and the tables in `DATA-PROTECTION.md`. The descriptions people read can be reworded in the generator alone, as long as each still says what its template does not do: no encryption, simulation only, deletes nothing. Never change a `RowKey` or a name: CIPP finds a label, a policy or a rule on a tenant by its name, so a renamed one is created again next to the old one.
 
 Each check prints every error it finds and exits non-zero. Review the suite quarterly and whenever CIPP changes its standards catalog or Microsoft changes licensing or security guidance.
 

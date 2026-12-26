@@ -1,0 +1,17 @@
+{
+  "PartitionKey": "SensitivityLabelTemplate",
+  "RowKey": "c5a8d1e4-7916-539b-904d-675380578583",
+  "JSON": {
+    "DisplayName": "General",
+    "Name": "Shoothill - General",
+    "Comment": "Shoothill starter label 2 of 4. No encryption. Deployed by CIPP, which writes these settings again on every run.",
+    "Tooltip": "Everyday business information that is not meant for the public, but can be shared with customers and suppliers when the work needs it. Most email and documents belong here.",
+    "ContentType": "File, Email",
+    "Priority": 1,
+    "PolicyParams": {
+      "Name": "Shoothill - Sensitivity labels",
+      "Comment": "Publishes the four Shoothill starter labels to everyone. No default label. Labelling is not mandatory.",
+      "ExchangeLocation": "All"
+    }
+  }
+}
