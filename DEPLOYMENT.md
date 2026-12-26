@@ -2,7 +2,7 @@
 
 These templates run through **Baselines**, which replaced the classic Standards and Drift pages in CIPP 11.6. A baseline only reports until automatic fixing is switched on for a control, so nothing here changes a tenant before step 7.
 
-> Steps 1 to 4 have been carried out on our own CIPP (11.6): steps 1 and 2 on 25 December 2026, and steps 3 and 4 on 26 December 2026 with the four tiers and the DLP add-on. Step 9 has been run with CIPP's own import code against stand-in tables (`tools/Test-ShoothillBaselines.ps1`), and in CIPP only as far as importing an unchanged file again, which it skipped. Steps 5 to 8 and 10 were written from CIPP's Baselines documentation and source and have not been done here yet. If a screen differs from what is described, follow the screen and correct this guide.
+> Steps 1 to 4 have been carried out on our own CIPP (11.6): steps 1 and 2 on 25 December 2026, and steps 3 and 4 on 26 December 2026 with the four tiers and the DLP add-on. Step 9 was carried out the same day: three changed baselines were imported and each kept its tenants and **Disable Scheduled Runs**. No baseline there had automatic fixing on, so losing it on an update has only been seen with CIPP's own import code against stand-in tables (`tools/Test-ShoothillBaselines.ps1`). Steps 5 to 8 and 10 were written from CIPP's Baselines documentation and source and have not been done here yet. If a screen differs from what is described, follow the screen and correct this guide.
 
 ## Before you start
 
