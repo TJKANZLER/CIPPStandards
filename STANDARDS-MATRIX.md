@@ -1,23 +1,23 @@
 # Standards matrix
 
-## Core foundation — 42 controls
+## Core foundation — 43 controls
 
 | Area | CIPP standards | Shoothill intent |
 |---|---|---|
 | Audit and reporting | `AuditLog`, `AnonReportDisable` | Preserve named, searchable audit evidence |
 | Identity foundation | `DisableGuestDirectory`, `laps`, `PasswordExpireDisabled`, `EnableFIDO2`, `TAP`, `PWdisplayAppInformationRequiredState`, `DisableTenantCreation`, `DisableAppCreation`, `AuthMethodsSettings`, `AuthMethodsPolicyMigration`, `AuthenticationMethods`, `AdminSSPR` | Passwordless-ready identity hygiene, completed modern-method migration, explicit Microsoft Authenticator coverage, reduced tenant/app sprawl, and no self-service password reset for administrators |
 | Sign-in page | `PhishProtection` | Warns the user when the Microsoft sign-in page they are looking at is a copy on another address |
-| Exchange | `EnableMailboxAuditing`, `EnableMailTips`, `SpoofWarn`, `AddDKIM`, `RotateDKIM`, `AddDMARCToMOERA`, `DisableTNEF`, `GlobalQuarantineNotifications`, `UserSubmissions`, `LegacyEmailReportAddins` | Auditable mailboxes, visible external mail, domain authentication, daily quarantine notices, and the supported Outlook reporting workflow |
+| Exchange | `EnableMailboxAuditing`, `EnableMailTips`, `SpoofWarn`, `AddDKIM`, `RotateDKIM`, `AddDMARCToMOERA`, `DisableTNEF`, `EXODisableAutoForwarding`, `GlobalQuarantineNotifications`, `UserSubmissions`, `LegacyEmailReportAddins` | Auditable mailboxes, visible external mail, domain authentication, no automatic forwarding to outside addresses, daily quarantine notices, and the supported Outlook reporting workflow |
 | Microsoft 365 and Teams | `FormsPhishingProtection`, `TeamsZAP`, `TeamsMeetingVerification`, `TeamsGuestAccess`, `TeamsDisableResourceAccounts`, `TeamsGlobalMeetingPolicy`, `TeamsExternalFileSharing`, `TeamsChatProtection` | Protect collaboration while retaining legitimate guest delivery and blocking interactive sign-in on Teams resource accounts. Meetings: only people in the organisation skip the lobby, and nobody outside it can start a meeting or take control of a shared screen. Teams chat scans links and blocks dangerous file types. Third-party storage (Google Drive, ShareFile, Box, Dropbox, Egnyte) is not offered in Teams |
 | SharePoint | `SPDisallowInfectedFiles`, `SPAzureB2B`, `DefaultSharingLink`, `DisableAdditionalStorageProviders`, `SPDisableStoreAccess`, `SPOVersionControl`, `SPDisableCustomScripts`, `DisableUserSiteCreate` | Signed-in B2B sharing, direct links, malware controls, governed apps/versioning, reduced data egress, and less ungoverned site/script sprawl |
 | Exchange access hygiene | `DisableExchangeOnlinePowerShell` | Removes EXO PowerShell access nobody but admins needs. CIPP leaves alone anyone with an active Entra role assignment, direct or through a group. An administrator whose role is only eligible in PIM, and not active when the standard runs, is treated as an ordinary user and loses it |
 
-## Business Premium security — 26 controls
+## Business Premium security — 25 controls
 
 | Area | CIPP standards | Shoothill intent |
 |---|---|---|
 | Identity and legacy access | `DisableBasicAuthSMTP`, `OauthConsent`, `EnableAppConsentRequests`, `DisableQRCodePin`, `GuestInvite`, `DisableSelfServiceLicenses`, `CustomBannedPasswordList` | Remove legacy SMTP authentication and the QR code PIN sign-in method, pair blocked user consent with a Cloud Application Administrator review workflow, narrow who can invite guests, stop self-service licence/trial sprawl, and switch on the custom banned password list with a neutral starter list |
-| Exchange account hygiene | `EXODisableAutoForwarding`, `EXOOutboundSpamLimits`, `DisableSharedMailbox`, `DisableResourceMailbox` | Reduce exfiltration and persistence paths, contain compromised senders, and disable sign-in for non-user mailboxes |
+| Exchange account hygiene | `EXOOutboundSpamLimits`, `DisableSharedMailbox`, `DisableResourceMailbox` | Contain compromised senders, and disable sign-in for non-user mailboxes |
 | SharePoint guest lifecycle | `DisableSharePointLegacyAuth`, `SPExternalUserExpiration`, `SPEmailAttestation` | Modern authentication and time-bound external access |
 | Intune | `intuneRequireMFA`, `intuneDeviceReg`, `IntuneComplianceSettings`, `intuneDeviceRegLocalAdmins`, `intuneDeviceRetirementDays` | MFA on registration, reasonable device count, fail-closed compliance evaluation, no standing local-admin rights for users who join their own device, and devices hidden from Intune after 90 days without a check-in |
 | Browser phishing protection | `DeployCheckChromeExtension` | Installs the Check by CyberDrain extension in Chrome and Edge on every Windows device in Intune. It blocks pages that imitate the Microsoft sign-in page and reports what it blocks to CIPP |
@@ -27,14 +27,14 @@
 
 `DisableSelfServiceLicenses` requires the Billing Administrator GDAP role to function — confirm this before assigning the tier, the same way CA104's dependency on the sensitive-action authentication context is confirmed before enabling it.
 
-## Education A1-A3 security — 14 controls
+## Education A1-A3 security — 13 controls
 
 This is a mutually exclusive alternative to the Business Premium security layer for tenants with mixed Office 365 A1 and Microsoft 365 A3 Education licensing.
 
 | Area | CIPP standards | Shoothill intent |
 |---|---|---|
 | Identity and legacy access | `DisableBasicAuthSMTP`, `OauthConsent`, `EnableAppConsentRequests`, `GuestInvite`, `DisableSelfServiceLicenses` | Remove legacy SMTP authentication, govern user consent through an administrator review workflow, narrow guest invitation, and stop self-service licence/trial sprawl |
-| Exchange account and transport hygiene | `EXODisableAutoForwarding`, `EXOOutboundSpamLimits`, `DisableSharedMailbox` | Reduce exfiltration and persistence paths, contain compromised senders, and disable interactive sign-in for shared mailboxes |
+| Exchange account and transport hygiene | `EXOOutboundSpamLimits`, `DisableSharedMailbox` | Contain compromised senders, and disable interactive sign-in for shared mailboxes |
 | SharePoint guest lifecycle | `DisableSharePointLegacyAuth`, `SPExternalUserExpiration`, `SPEmailAttestation` | Require modern authentication and time-bound external access |
 | Exchange Online Protection | `MalwareFilterPolicy`, `EmptyFilterIPAllowList` | Use built-in anti-malware capabilities and prevent broad IP allow-list bypasses |
 | Microsoft 365 web storage | `RestrictThirdPartyStorageServices` | Reduce unmanaged storage integrations in Microsoft 365 web apps |
@@ -110,5 +110,5 @@ Every item remains `Report` only in the shipped template.
 - Resource-mailbox sign-in enforcement from the Education A1-A3 tier because Education tenants can contain licensed Teams Rooms and other interactive service accounts.
 - `DisableQRCodePin` from the Education A1-A3 tier because Microsoft supports QR Code authentication for qualifying Education users and shared devices. Disable it separately only where the customer has confirmed that workflow is not required.
 - `DisableM365GroupUsers` for the same reason as `DisableSecurityGroupUsers`; it can be reconsidered individually if a customer wants that trade-off.
-- A mail flow rule that blocks automatic forwarding to outside addresses. `EXODisableAutoForwarding` in Business Premium and Education already blocks it in the outbound spam policy, and that covers forwarding set on the mailbox as well as forwarding by an Inbox rule. Microsoft documents that a mail flow rule does not see forwarding set on the mailbox, so a rule would be the weaker control, and it would be a second place to record every approved exception. CIPP ships such a rule as a built-in template for a tenant that wants its own wording in the bounce message.
+- A mail flow rule that blocks automatic forwarding to outside addresses. `EXODisableAutoForwarding` in Core already blocks it in the outbound spam policy, and that covers forwarding set on the mailbox as well as forwarding by an Inbox rule. Microsoft documents that a mail flow rule does not see forwarding set on the mailbox, so a rule would be the weaker control, and it would be a second place to record every approved exception. CIPP ships such a rule as a built-in template for a tenant that wants its own wording in the bounce message.
 - The email signature rule from every tier. It is a customer's choice, not a security control, so it is deployed per customer. See `EMAIL-SIGNATURE.md`.

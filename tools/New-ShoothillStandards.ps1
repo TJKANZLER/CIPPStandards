@@ -363,7 +363,7 @@ $coreNames = @(
     'PWdisplayAppInformationRequiredState', 'DisableTenantCreation', 'DisableAppCreation',
     'AuthMethodsSettings', 'AuthMethodsPolicyMigration', 'AuthenticationMethods',
     'EnableMailboxAuditing', 'EnableMailTips', 'SpoofWarn',
-    'AddDKIM', 'RotateDKIM', 'AddDMARCToMOERA', 'DisableTNEF',
+    'AddDKIM', 'RotateDKIM', 'AddDMARCToMOERA', 'DisableTNEF', 'EXODisableAutoForwarding',
     'GlobalQuarantineNotifications', 'UserSubmissions', 'LegacyEmailReportAddins',
     'TeamsZAP', 'TeamsMeetingVerification', 'TeamsGuestAccess', 'TeamsDisableResourceAccounts',
     'SPDisallowInfectedFiles', 'SPAzureB2B', 'DefaultSharingLink',
@@ -375,7 +375,7 @@ $coreNames = @(
 
 $businessPremiumNames = @(
     'DisableBasicAuthSMTP', 'OauthConsent', 'EnableAppConsentRequests',
-    'EXODisableAutoForwarding', 'EXOOutboundSpamLimits',
+    'EXOOutboundSpamLimits',
     'DisableSharedMailbox', 'DisableResourceMailbox', 'DisableSharePointLegacyAuth',
     'SPExternalUserExpiration', 'SPEmailAttestation', 'intuneRequireMFA', 'intuneDeviceReg',
     'IntuneComplianceSettings', 'AntiPhishPolicy', 'SafeAttachmentPolicy', 'SafeLinksPolicy',
@@ -392,7 +392,7 @@ $businessPremiumNames = @(
 # safe-sender clearing, and Education-compatible QR Code authentication.
 $educationA1A3Names = @(
     'DisableBasicAuthSMTP', 'OauthConsent', 'EnableAppConsentRequests',
-    'EXODisableAutoForwarding', 'EXOOutboundSpamLimits', 'DisableSharedMailbox',
+    'EXOOutboundSpamLimits', 'DisableSharedMailbox',
     'DisableSharePointLegacyAuth',
     'SPExternalUserExpiration', 'SPEmailAttestation',
     'MalwareFilterPolicy', 'EmptyFilterIPAllowList',
@@ -413,14 +413,14 @@ Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000001' `
     -FileName 'Shoothill-Core-Foundation.json' `
     -TemplateName 'Shoothill - Core' `
-    -Description '<p>Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls, including the sign-in page check that warns users on a copied Microsoft sign-in page. Imported unassigned; assign to the approved Shoothill managed-tenant group after pilot validation.</p>' `
+    -Description '<p>Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls, including a block on automatic forwarding to outside addresses and the sign-in page check that warns users on a copied Microsoft sign-in page. Imported unassigned; assign to the approved Shoothill managed-tenant group after pilot validation.</p>' `
     -Standards (New-StandardsMap -Names $coreNames -Action Remediate)
 
 Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000002' `
     -FileName 'Shoothill-Business-Premium-Security.json' `
     -TemplateName 'Shoothill - Business Premium' `
-    -Description '<p>Shoothill security layer for Microsoft 365 Business Premium tenants. Includes Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls, a starter banned-password list and the Check by CyberDrain browser extension for Windows devices in Intune. Validate licensing, mail flow, device enrolment and customer exceptions before assignment.</p>' `
+    -Description '<p>Shoothill security layer for Microsoft 365 Business Premium tenants. Includes Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, outbound spam limits and external-collaboration controls, a starter banned-password list and the Check by CyberDrain browser extension for Windows devices in Intune. Validate licensing, mail flow, device enrolment and customer exceptions before assignment.</p>' `
     -Standards (New-StandardsMap -Names $businessPremiumNames -Action Remediate)
 
 Write-StandardsTemplate `
@@ -434,7 +434,7 @@ Write-StandardsTemplate `
     -Guid '5a007111-0000-4000-8000-000000000009' `
     -FileName 'Shoothill-Education-A1-A3-Security.json' `
     -TemplateName 'Shoothill - Education' `
-    -Description '<p>Shoothill security layer for mixed Office 365 A1 and Microsoft 365 A3 Education tenants. Includes Exchange Online Protection, legacy authentication, app consent, mail forwarding, guest lifecycle and external-collaboration controls without requiring Defender for Office 365 or tenant-wide Intune coverage. Validate SMTP dependencies, app-consent reviewers, mail flow, guest sharing and the Billing Administrator GDAP role before assignment. Resource-mailbox sign-in is excluded to protect Teams Rooms and other service accounts; Safe Senders clearing and QR Code authentication changes are excluded because they require customer-specific assessment.</p>' `
+    -Description '<p>Shoothill security layer for mixed Office 365 A1 and Microsoft 365 A3 Education tenants. Includes Exchange Online Protection, legacy authentication, app consent, outbound spam limits, guest lifecycle and external-collaboration controls without requiring Defender for Office 365 or tenant-wide Intune coverage. Validate SMTP dependencies, app-consent reviewers, mail flow, guest sharing and the Billing Administrator GDAP role before assignment. Resource-mailbox sign-in is excluded to protect Teams Rooms and other service accounts; Safe Senders clearing and QR Code authentication changes are excluded because they require customer-specific assessment.</p>' `
     -Standards (New-StandardsMap -Names $educationA1A3Names -Action Remediate) `
     -CreatedAt $EducationCreatedAt
 

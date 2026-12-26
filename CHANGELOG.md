@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 — 2026-12-26
+
+- **`EXODisableAutoForwarding` moved into Core** from Business Premium and Education, so every managed tenant is covered and no control is in two tiers. Core 42 to 43, Business Premium 26 to 25, Education 14 to 13. A tenant with Core and either of the others has the same controls as before; a tenant with Core alone gains one.
+- Import the update to all three baselines from **Browse Catalog**. The block is still report only until it is switched to fix.
+
 ## 2.1.0 — 2026-12-26
 
 Baseline files, new in this release. Each tier is now a file that CIPP's **Baselines** page imports from its catalog, so an update is one import and the customers assigned to the baseline are kept.

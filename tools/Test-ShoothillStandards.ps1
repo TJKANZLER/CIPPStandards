@@ -93,10 +93,10 @@ foreach ($duplicate in $templates | Group-Object { $_.Inner.templateName } | Whe
 }
 
 $expected = [ordered]@{
-    'Shoothill - Core'             = 42
-    'Shoothill - Business Premium' = 26
+    'Shoothill - Core'             = 43
+    'Shoothill - Business Premium' = 25
     'Shoothill - Enhanced'         = 24
-    'Shoothill - Education'        = 14
+    'Shoothill - Education'        = 13
 }
 foreach ($name in $expected.Keys) {
     $template = $templates | Where-Object { $_.Inner.templateName -eq $name }
@@ -444,4 +444,4 @@ if ($errors.Count -gt 0) {
 
 $uniqueRegularControls = @($regularIds | Sort-Object -Unique).Count
 $catalogMessage = if ($CippStandardsCatalogPath) { ', including current CIPP catalog identifiers and fields' } else { '' }
-Write-Output "PASS: 4 templates, $uniqueRegularControls unique tier controls, a 14-control Education A1-A3 alternative, safe unassigned manual-run imports, no drift or report-only copies, and no cross-tier ownership overlap$catalogMessage."
+Write-Output "PASS: 4 templates, $uniqueRegularControls unique tier controls, a 13-control Education A1-A3 alternative, safe unassigned manual-run imports, no drift or report-only copies, and no cross-tier ownership overlap$catalogMessage."

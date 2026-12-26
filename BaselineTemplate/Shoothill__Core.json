@@ -1,7 +1,7 @@
 {
   "TemplateType": "BaselineTemplate",
   "templateName": "Shoothill - Core",
-  "description": "Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls, including the sign-in page check that warns users on a copied Microsoft sign-in page. Imported unassigned; assign to the approved Shoothill managed-tenant group after pilot validation.",
+  "description": "Shoothill managed-tenant foundation. Broadly applicable Microsoft 365 hygiene, identity, audit, mail, Teams and SharePoint controls, including a block on automatic forwarding to outside addresses and the sign-in page check that warns users on a copied Microsoft sign-in page. Imported unassigned; assign to the approved Shoothill managed-tenant group after pilot validation.",
   "assignedTenants": [
     {
       "label": "Exported Template",
@@ -198,6 +198,14 @@
         {
           "standard": "DisableTNEF",
           "instance": "DisableTNEF",
+          "variables": {},
+          "remediateEnabled": false,
+          "alertEnabled": false,
+          "alertOnRemediate": false
+        },
+        {
+          "standard": "EXODisableAutoForwarding",
+          "instance": "EXODisableAutoForwarding",
           "variables": {},
           "remediateEnabled": false,
           "alertEnabled": false,

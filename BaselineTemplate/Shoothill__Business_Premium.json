@@ -1,7 +1,7 @@
 {
   "TemplateType": "BaselineTemplate",
   "templateName": "Shoothill - Business Premium",
-  "description": "Shoothill security layer for Microsoft 365 Business Premium tenants. Includes Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, mail forwarding and external-collaboration controls, a starter banned-password list and the Check by CyberDrain browser extension for Windows devices in Intune. Validate licensing, mail flow, device enrolment and customer exceptions before assignment.",
+  "description": "Shoothill security layer for Microsoft 365 Business Premium tenants. Includes Defender for Office 365 Plan 1, Intune, legacy authentication, app consent, outbound spam limits and external-collaboration controls, a starter banned-password list and the Check by CyberDrain browser extension for Windows devices in Intune. Validate licensing, mail flow, device enrolment and customer exceptions before assignment.",
   "assignedTenants": [
     {
       "label": "Exported Template",
@@ -47,14 +47,6 @@
               "value": "158c047a-c907-4556-b7ef-446551a6b5f7"
             }
           },
-          "remediateEnabled": false,
-          "alertEnabled": false,
-          "alertOnRemediate": false
-        },
-        {
-          "standard": "EXODisableAutoForwarding",
-          "instance": "EXODisableAutoForwarding",
-          "variables": {},
           "remediateEnabled": false,
           "alertEnabled": false,
           "alertOnRemediate": false

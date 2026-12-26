@@ -6,9 +6,9 @@ Microsoft 365 standards for CIPP, split by licence tier. Each tier is a baseline
 
 | Template | Controls | Meant to be | Use it for |
 |---|---:|---|---|
-| `Shoothill - Core` | 42 | Enforced | Every managed tenant |
-| `Shoothill - Business Premium` | 26 | Enforced | Business Premium or equivalent |
-| `Shoothill - Education` | 14 | Enforced | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
+| `Shoothill - Core` | 43 | Enforced | Every managed tenant |
+| `Shoothill - Business Premium` | 25 | Enforced | Business Premium or equivalent |
+| `Shoothill - Education` | 13 | Enforced | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
 | `Shoothill - Enhanced` | 24 | Reported only | Stricter controls that need customer approval first |
 
 Every baseline arrives unassigned, so importing one changes no tenant. Every control starts as report only: CIPP shows what differs and changes nothing until automatic fixing is switched on for that control.

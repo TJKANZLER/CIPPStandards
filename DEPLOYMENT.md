@@ -47,9 +47,9 @@ Do not leave step 4 for later. CIPP gives an imported baseline scheduled runs. W
 
 | Baseline | Controls | Use it for |
 |---|---:|---|
-| `Shoothill - Core` | 42 | Every managed tenant |
-| `Shoothill - Business Premium` | 26 | Business Premium or equivalent |
-| `Shoothill - Education` | 14 | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
+| `Shoothill - Core` | 43 | Every managed tenant |
+| `Shoothill - Business Premium` | 25 | Business Premium or equivalent |
+| `Shoothill - Education` | 13 | Mixed Office 365 A1 / Microsoft 365 A3 tenants, instead of Business Premium |
 | `Shoothill - Enhanced` | 24 | Stricter controls that need customer approval first |
 | `Shoothill - Add-on: Sensitivity labels` | 4 | Customers who have agreed to the four sensitivity labels |
 | `Shoothill - Add-on: DLP simulation` | 1 | Customers who have agreed to the DLP policy in simulation |
@@ -142,8 +142,8 @@ Which controls to fix automatically:
 | Baseline | Automatic fixing |
 |---|---|
 | Core | All except `AddDMARCToMOERA` |
-| Business Premium | All 26 |
-| Education A1-A3 | All 14 |
+| Business Premium | All 25 |
+| Education A1-A3 | All 13 |
 | Enhanced | None, until a control is approved for that customer (see *Enhanced hardening*). Never use **Set all standards to** on this baseline |
 
 Automatic fixing sets each control to the template's value whichever direction that is from the tenant's current setting, and puts it back after any later manual change.
@@ -154,6 +154,7 @@ Start with one internal or low-complexity tenant. Validate guest access, Forms, 
 
 Check these Core effects first:
 
+- `EXODisableAutoForwarding` stops mail being forwarded automatically to outside addresses, whether by an Inbox rule or by forwarding set on the mailbox. List what forwards today and agree each case with the customer before it is enforced. Forwarding inside the organisation is not affected.
 - `DefaultSharingLink` sets the default SharePoint and OneDrive link to specific people with view permission.
 - `TeamsGuestAccess` turns Teams guest access on if the customer has turned it off.
 - `UserSubmissions` enables reporting to Microsoft and clears any custom reporting mailbox addresses already configured.
@@ -169,7 +170,7 @@ Check these Core effects first:
 Confirm Business Premium or equivalent licences first. Then specifically test:
 
 - SMTP AUTH applications, scanners, and multifunction devices;
-- legitimate external forwarding and transport workflows;
+- transport workflows;
 - outbound-spam thresholds and the process for unblocking a legitimate sender;
 - user app-consent and admin-consent request handling;
 - shared and resource mailbox sign-in dependencies;
@@ -203,7 +204,7 @@ Enforce only after exceptions have an owner, reason, approval, and review date.
 Use the Education baseline instead of Business Premium for mixed Office 365 A1 and Microsoft 365 A3 tenants. Validate:
 
 - SMTP AUTH applications, scanners, and multifunction devices;
-- legitimate forwarding, outbound-spam thresholds, and sender-unblock procedures;
+- outbound-spam thresholds, and sender-unblock procedures;
 - the Cloud Application Administrator consent-request review workflow;
 - shared-mailbox sign-in dependencies;
 - guest expiry, verification-code reauthentication, and guest invitation workflows;
